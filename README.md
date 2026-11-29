@@ -1,253 +1,136 @@
 # Sistema de Gestión de Inventario Inteligente y Predicción de Demanda con ML — Tiendas 3A
 
-> **Proyecto:** Avance de Proyecto Final 3 (APF3)  
+> **Proyecto:** Proyecto Final Integrado (PROY — Semana 17)  
 > **Curso:** Innovación y Transformación Digital (100000TD09) — UTP  
 > **Caso de Estudio:** Tiendas 3A — Sede Av. Tantamayo 1032, San Martín de Porres (AJILES PERU S.A.C., RUC 20612232203)  
-> **Repositorio Fork:** [https://github.com/julio060606/InnovacionAPF3](https://github.com/julio060606/InnovacionAPF3)  
-> **Repositorio Base:** [https://github.com/UbheAbhe/InnovacionAPF](https://github.com/UbheAbhe/InnovacionAPF)
+> **Repositorio:** [https://github.com/julio060606/InnovacionAPF3](https://github.com/julio060606/InnovacionAPF3)  
+> **Historial de cambios:** ver [`CHANGELOG.md`](./CHANGELOG.md)
 
 ---
 
-## 📋 Arquitectura General del Sistema
-
-El sistema implementa una arquitectura desacoplada y cloud-native:
+## Arquitectura Final Desplegada (Nivel A)
 
 ```
-┌────────────────────────────────┐        HTTP/REST (JSON)        ┌───────────────────────────────────┐
-│       Frontend (Vercel)        │ ─────────────────────────────> │       Backend (Render)            │
-│  React 18 + TypeScript + Vite  │ <───────────────────────────── │   Flask Microservice + Gunicorn   │
-│  Tailwind CSS + Recharts       │   Fallback local automático    │   Python 3.10+ / scikit-learn     │
-└────────────────────────────────┘                                └─────────────────┬─────────────────┘
+┌──────────────────────────────────┐      HTTP/REST (JSON)      ┌───────────────────────────────────────┐
+│        Frontend (Vercel)         │ ─────────────────────────> │           Backend (Render)            │
+│   React 18 + TypeScript + Vite   │ <───────────────────────── │    Flask REST API + Gunicorn          │
+│   Tailwind CSS + Recharts        │  Degradación controlada    │    Python 3.10+ / scikit-learn PROY   │
+└──────────────────────────────────┘  si ML cae o sale de rango └───────────────────┬───────────────────┘
                                                                                     │
-                                                                   psycopg2-binary  │  SQL Pool
-                                                                   (Port 5432)      │
+                                                                   psycopg2-binary  │  TLS / Pooler IPv4
+                                                                   (DATABASE_URL)   │
                                                                                     ▼
-                                                                  ┌───────────────────────────────────┐
-                                                                  │      Base de Datos (Supabase)     │
-                                                                  │      PostgreSQL 15 Relacional     │
-                                                                  │      2,970 ventas históricas      │
-                                                                  └───────────────────────────────────┘
+                                                                ┌───────────────────────────────────────┐
+                                                                │       Base de Datos (Supabase)        │
+                                                                │       PostgreSQL Relacional           │
+                                                                │  productos · ventas · kardex ·        │
+                                                                │  ordenes_compra · predicciones_ml     │
+                                                                └───────────────────────────────────────┘
 ```
 
-1. **Frontend (Vercel):** Aplicación interactiva de gestión de inventario con semáforo de góndola, alertas dinámicas, control de pedidos, simulador de ventas y modal de inferencia ML en tiempo real.
-2. **Backend (Render):** Microservicio en Flask con endpoints REST para health check, inferencia supervisada con scikit-learn, catálogo y kardex.
-3. **Machine Learning Pipeline:** Modelo supervisado **Gradient Boosting Regressor** entrenado con 90 días de histórico (2,970 observaciones, 33 SKUs en 7 categorías) con $R^2 = 0.923$ y $MAPE = 15.63\%$, serializado en `modelo_demanda_3a.joblib`.
-4. **Persistencia (Supabase):** Base de datos relacional PostgreSQL con DDL normalizado y cumplimiento de la Ley N.° 31814 (etiquetado ético de datos `origen = 'simulado'`).
+### Componentes clave del PROY
+1. **Corrección y mejora ML (`backend/train_model.py` + `backend/PROY_TD_Grupo3_ML_Innovacion.ipynb`):**
+   - **Paso 2a:** Corrección de `GridSearchCV` (uso real de `best_estimator_` en train), gráficos dinámicos, 7 criterios de coherencia automatizados en código y eliminación de credenciales hardcodeadas.
+   - **Paso 2b:** 7 nuevas variables derivadas de negocio sin fuga (`shift(1)`), optimización CV MAPE en train y comparación `Línea Base → APF3 Entregado → APF3 Corregido → PROY` sobre la misma partición cronológica (`2026-10-22`, `RANDOM_STATE = 42`). El modelo ganador (**`PROY Extra Trees Regressor`**) reduce el Test MAPE de `15.63%` → **`14.68%`** (`RMSE = 4.45`, `MAE = 2.67`, `R² = 0.925`).
+   - **Extensión Sesión 16:** Segmentación de los 33 SKUs con **K-Means** (`k=3`, `Silhouette = 0.3583`, `Davies-Bouldin = 0.7191`) con políticas operativas por clúster.
+   - **Versionado auditable:** `backend/modelo_demanda_3a.joblib` + `backend/modelo_metadata.json` (fecha, SHA-256, rangos válidos y umbrales configurables).
+2. **Backend Flask (`backend/app.py`):**
+   - `GET /api/health` — estado de modelo, versión SHA-256 y conectividad BD.
+   - `POST /api/predict` — inferencia en vivo con validación estricta (`HTTP 400`), detección de fuera de rango / caída (`degraded = true` + regla manual de respaldo), explicación en lenguaje de negocio y registro completo en `predicciones_ml`.
+   - `POST /api/predict/batch` — inferencia por lote para los 33 SKUs del tablero principal.
+   - `GET /api/predictions` — consulta del historial auditable de inferencias (entrada JSONB, salida, probabilidad, versión y fecha/hora).
+   - `GET/POST /api/orders` y `PATCH /api/orders/<id>` — persistencia completa de órdenes de compra en Supabase.
+   - `GET /api/clusters`, `GET /api/metrics`, `GET /api/errors`, `GET /api/real-validation`.
+3. **Frontend Integrado (`src/`):**
+   - Sincroniza predicciones de los 33 SKUs desde `/api/predict/batch` y recalcula vía `/api/predict` al registrar cada movimiento en `MovementDialog`.
+   - Consola interactiva `MLInferenceDialog` con edición de parámetros, generación directa de pedidos en Supabase, botones de prueba en vivo (**entrada inválida 400**, **fuera de rango OOD** y **servicio caído 503**) y pestaña de auditoría de predicciones en BD.
 
 ---
 
-## 🛠️ Tecnologías y Librerías
+## Ejecución Local (Entorno Limpio)
 
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, Lucide React, Recharts, Vitest.
-- **Backend & ML:** Python 3.10+, Flask 3.0, Flask-CORS, scikit-learn 1.4+, Pandas, NumPy, psycopg2-binary, joblib, Gunicorn, Matplotlib, Seaborn.
-- **Base de Datos & Cloud:** Supabase (PostgreSQL), Render (Web Service), Vercel (Hosting SPA).
-
----
-
-## 🚀 Guía de Ejecución en Entorno Local
-
-### Requisitos Previos
-- **Node.js:** Versión 18.0 o superior (`node -v`).
-- **Python:** Versión 3.10 o superior (`python --version`).
-- **Git**
-
----
-
-### 1. Configuración y Ejecución del Backend & ML
-
-Abre una terminal en la raíz del proyecto:
+### 1. Backend & Machine Learning
 
 ```bash
-# 1. Navegar a la carpeta backend
 cd backend
-
-# 2. Crear y activar entorno virtual Python
-# En Windows:
 python -m venv venv
+# Windows:
 .\venv\Scripts\activate
-# En Linux/Mac:
-# python3 -m venv venv && source venv/bin/activate
+# Linux/Mac:
+# source venv/bin/activate
 
-# 3. Instalar dependencias requeridas
 pip install -r requirements.txt
-
-# 4. Configurar variables de entorno
-# Copiar plantilla .env.example
-copy .env.example .env     # En Linux/Mac: cp .env.example .env
+copy .env.example .env   # Configura DATABASE_URL con tu cadena real de Supabase (nunca la subas a Git)
 ```
 
-Configura tu archivo `backend/.env` con la cadena de conexión a Supabase:
-```env
-PORT=5000
-DATABASE_URL=postgresql://postgres:[PASSWORD]@db.uqkkjfsuvjwyyixcubmt.supabase.co:5432/postgres
-```
-
-#### A. Migración de Base de Datos y Poblado (Seeding)
-*(Solo necesario si se desea resetear o poblar una nueva base de datos en Supabase)*
-```bash
-python db/migrate_and_seed.py
-```
-*Inserta el esquema DDL de 5 tablas y los 2,970 registros de ventas de 90 días con `origen = 'simulado'`.*
-
-#### B. Entrenar el Modelo de Machine Learning
+#### Entrenar y auditar el pipeline PROY
 ```bash
 python train_model.py
 ```
-*Genera:*
-- `modelo_demanda_3a.joblib` (pipeline serializado con preprocesamiento y GradientBoostingRegressor).
-- `metricas_modelos.json` (comparación con Ridge, Random Forest y DummyRegressor).
-- `analisis_errores.json` (análisis de los 3 casos de mayor desviación).
-- 4 gráficos de alta resolución en `backend/data/`.
+Genera/actualiza `modelo_demanda_3a.joblib`, `modelo_metadata.json`, `metricas_modelos.json`, `analisis_errores.json`, `clustering_skus.json`, `validacion_reales.json` y los gráficos en `backend/data/`.
 
-#### C. Iniciar el Servidor Flask API
+#### Incorporar registros reales anonimizados (Condición 5: mínimo 30 reales)
+```bash
+# Desde un CSV anonimizado autorizado por la MiPYME (ver backend/data/plantilla_registros_reales_3a.csv):
+python import_real_data.py --csv backend/data/mi_archivo_real.csv
+
+# O desde ventas reales capturadas en Supabase (movimientos_kardex con origen='real'):
+python import_real_data.py --from-supabase
+
+# Luego re-ejecutar el pipeline para validar los 7/7 criterios y el reporte caso por caso:
+python train_model.py
+```
+
+#### Iniciar el servidor Flask
 ```bash
 python app.py
 ```
-El microservicio quedará escuchando en `http://localhost:5000`.  
-Puedes verificar su estado abriendo en tu navegador: `http://localhost:5000/health`.
 
----
-
-### 2. Configuración y Ejecución del Frontend
-
-Abre **otra terminal** en la raíz del proyecto (`D:\Projects\VS_code\INNOVACION 3A\InnovacionAPF`):
+### 2. Frontend (React + Vite)
 
 ```bash
-# 1. Instalar dependencias de Node
 npm install
-
-# 2. Configurar variable de entorno para conectar con el backend local (opcional)
-# Crea un archivo .env.local en la raíz con:
-# VITE_API_URL=http://localhost:5000
-
-# 3. Ejecutar las pruebas unitarias (21 tests)
-npm test
-
-# 4. Iniciar servidor de desarrollo Vite
 npm run dev
 ```
 
-La aplicación abrirá en: **`http://localhost:3000`** (o el puerto indicado por Vite).
-
 ---
 
-## 🧪 Cómo Probar el Modelo Predictivo
-
-### 1. Desde la Interfaz Web (Frontend)
-1. Entra a `http://localhost:3000`.
-2. En la barra superior observarás el indicador:
-   - 🟢 **ML Backend Activo (Render / Flask)** si el backend está corriendo.
-   - 🟡 **Modo Local (Inferencia Fallback)** si el backend está apagado (garantiza resiliencia 100%).
-3. Dirígete a la sección **"Predicción"** en el menú lateral.
-4. Presiona el botón verde **"Ejecutar Inferencia ML en Vivo"** para abrir el modal interactivo.
-5. Selecciona cualquier producto (ej. *Leche Gloria UHT Entera 1 L*), define el stock actual, precio y día de la semana, y pulsa **"Calcular Inferencia con Modelo ML"**.
-6. Observarás la predicción de demanda en unidades, probabilidad de quiebre, recomendación de reabastecimiento en bultos y el origen del modelo.
-
-### 2. Vía cURL o Postman (Endpoint `/api/predict`)
+## Pruebas Automatizadas de Cumplimiento PROY
 
 ```bash
-curl -X POST http://localhost:5000/api/predict \
-  -H "Content-Type: application/json" \
-  -d "{\"sku\": \"3A-FV-001\", \"producto_id\": \"fv-mandarina\", \"precio\": 4.50, \"costo\": 3.10, \"stock_actual\": 12.0, \"pack_size\": 10.0, \"categoria_id\": \"fv\", \"lead_time_dias\": 1, \"lag_1d\": 18.0, \"lag_7d\": 22.0, \"media_movil_7d\": 19.4, \"std_movil_7d\": 2.8, \"dia_semana\": 5, \"es_fin_de_semana\": 1, \"es_quincena\": 1, \"nivel_servicio\": 0.95}"
-```
+# 1. Suite completa de cumplimiento Backend, ML, Seguridad y Degradación (pytest)
+pytest backend/test_proy_compliance.py -v
 
-Respuesta JSON esperada:
-```json
-{
-  "sku": "3A-FV-001",
-  "producto_id": "fv-mandarina",
-  "demanda_predicha_dia": 24.94,
-  "demanda_predicha_semana": 174.58,
-  "stock_seguridad_ss": 4.61,
-  "punto_reorden_rop": 54.49,
-  "stock_actual": 12.0,
-  "dias_cobertura": 0.5,
-  "riesgo": "medio",
-  "estado_alerta": "EMITIR_ORDEN",
-  "requiere_orden": true,
-  "pedido_sugerido_bultos": 22,
-  "pedido_sugerido_unidades": 220.0,
-  "costo_pedido_estimado": 682.0,
-  "modelo": "GradientBoostingRegressor",
-  "mape_modelo": 15.63,
-  "timestamp": "2026-11-13T21:45:00.000000"
-}
+# 2. Reproducibilidad del Notebook oficial de inicio a fin
+python backend/test_notebook_execution.py
+
+# 3. Pruebas unitarias y build de producción del Frontend
+npm test
+npm run build
 ```
 
 ---
 
-## ☁️ Guía de Despliegue en la Nube
+## Despliegue en la Nube (Render + Vercel)
 
-Para desplegar la solución completa y dejarla en producción:
+### Backend en Render
+- **Root Directory:** `backend`
+- **Build Command:** `pip install -r requirements.txt`
+- **Start Command:** `gunicorn app:app`
+- **Variables de entorno obligatorias:**
+  - `DATABASE_URL`: `postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:6543/postgres`
+  - `DEFAULT_SERVICE_LEVEL`: `0.95`
+  - `RISK_THRESHOLD_HIGH`: `0.50`
+  - `RISK_THRESHOLD_MEDIUM`: `0.20`
 
-### Paso 1: Desplegar el Backend en Render (Web Service Gratuito)
-1. Inicia sesión en [render.com](https://render.com) vinculando tu cuenta de GitHub.
-2. Haz clic en **New + → Web Service**.
-3. Selecciona tu repositorio: `julio060606/InnovacionAPF3`.
-4. Completa la configuración técnica:
-   - **Name:** `tiendas-3a-api` (o el nombre que gustes)
-   - **Root Directory:** `backend`
-   - **Runtime:** `Python 3`
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `gunicorn app:app`
-   - **Plan:** `Free`
-5. En la sección **Environment Variables**, añade:
-   - `DATABASE_URL` = `postgresql://postgres:[PASSWORD]@db.uqkkjfsuvjwyyixcubmt.supabase.co:5432/postgres`
-   - `PORT` = `10000`
-6. Presiona **Create Web Service**. Espera ~2 minutos a que finalice el build y copia la URL generada (ej. `https://tiendas-3a-api.onrender.com`).
-7. Prueba en tu navegador: `https://tiendas-3a-api.onrender.com/health`.
-
-### Paso 2: Desplegar el Frontend en Vercel
-1. Inicia sesión en [vercel.com](https://vercel.com) con tu cuenta de GitHub.
-2. Haz clic en **Add New... → Project**.
-3. Importa el repositorio `julio060606/InnovacionAPF3`.
-4. Configuración del proyecto:
-   - **Framework Preset:** `Vite`
-   - **Root Directory:** `./`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-5. En **Environment Variables**, añade:
-   - `VITE_API_URL` = La URL de Render obtenida en el Paso 1 (ej. `https://tiendas-3a-api.onrender.com` sin barra al final).
-6. Haz clic en **Deploy**. En ~45 segundos tu frontend estará en vivo con HTTPS.
+### Frontend en Vercel
+- **Framework Preset:** `Vite`
+- **Build Command:** `npm run build` · **Output Directory:** `dist`
+- **Proxy inverso:** configurado en `vercel.json` hacia la URL pública del backend en Render (o definir `VITE_API_URL`).
 
 ---
 
-## 📊 Estructura del Repositorio
+## Cumplimiento Normativo Verificado en Código
 
-```
-InnovacionAPF3/
-├── backend/
-│   ├── data/
-│   │   ├── dataset_ventas_3a.csv          # 2,970 registros de ventas históricas
-│   │   └── *.png                          # Gráficos EDA, estacionalidad y residuos
-│   ├── db/
-│   │   ├── schema.sql                     # DDL de PostgreSQL (5 tablas normalizadas)
-│   │   └── migrate_and_seed.py            # Script de migración y seeding a Supabase
-│   ├── APF3_TD_Grupo_ML_Innovacion.ipynb  # Jupyter Notebook completo de ML
-│   ├── app.py                             # Microservicio Flask REST API
-│   ├── train_model.py                     # Pipeline de entrenamiento y validación
-│   ├── modelo_demanda_3a.joblib           # Modelo exportado Gradient Boosting
-│   ├── metricas_modelos.json              # Tabla comparativa de métricas
-│   ├── analisis_errores.json              # Casos de fallo documentados
-│   ├── requirements.txt                   # Dependencias Python
-│   └── .env.example                       # Plantilla de variables de entorno
-├── src/
-│   ├── components/
-│   │   ├── inventory/MLInferenceDialog.tsx # Modal interactivo de inferencia ML
-│   │   ├── layout/BackendStatusPill.tsx   # Indicador de estado del backend
-│   │   └── ...
-│   ├── pages/PredictionsPage.tsx          # Vista de predicciones integrada
-│   ├── services/apiClient.ts              # Cliente API REST con fallback resiliente
-│   └── ...
-├── GUIA_DESPLIEGUE_VERCEL_Y_RENDER.md     # Guía detallada de despliegue paso a paso
-├── INFORME_Y_GUIA_APF3_PARA_WORD.md       # Informe técnico completo para Word
-└── README.md                              # Documentación principal del proyecto
-```
-
----
-
-## ⚖️ Consideraciones Éticas y Normativas (Ley N.° 31814)
-
-1. **Simulación Explícita de Datos:** Todos los registros históricos en Supabase poseen el atributo `origen = 'simulado'`.
-2. **Supervisión Humana Obligatoria (Human-in-the-Loop):** Toda sugerencia de pedido o alerta predictiva requiere confirmación explícita del jefe de tienda antes de generar órdenes de compra.
-3. **Resiliencia Operativa:** Si el microservicio en Render no responde o agota su tiempo de espera (timeout 4s), el frontend conmuta automáticamente al motor estadístico local, garantizando continuidad comercial en tienda.
+- **Ley N.° 29733 (Protección de Datos Personales):** Sin PII en tablas ni CSV; cero credenciales hardcodeadas en el repositorio (uso estricto de `.env` excluido en `.gitignore`); roles operativos anonimizados (`Colaborador 3A`, `Repositor Turno A`, `Almacén Turno A`).
+- **Ley N.° 31814 (Uso de IA en el Perú):** Supervisión humana obligatoria antes de confirmar órdenes de compra, explicabilidad en lenguaje de negocio en pantalla, versión del modelo visible con hash SHA-256 y degradación controlada documentada ante fallos o datos fuera de rango.

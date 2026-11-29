@@ -47,10 +47,10 @@ export function BackendStatusPill() {
       }`}
       title={
         status === 'online'
-          ? `Backend Python Activo en Render (${health?.model_algorithm}) | Supabase: Conectada`
+          ? `Backend Python PROY Activo (${health?.model_algorithm} · ${health?.model_version}) | Supabase: ${health?.database_connected ? 'Conectada' : 'Sin BD'}`
           : status === 'waking'
           ? 'Despertando el servidor gratuito de Render (cold start ~20-35s). Haz clic para reintentar.'
-          : `Servidor en reposo o modo local (${API_BASE_URL}). Haz clic para despertar el backend en Render.`
+          : `Modo degradado / servidor en reposo (${API_BASE_URL}). Haz clic para reconectar al backend ML.`
       }
     >
       {status === 'waking' ? (

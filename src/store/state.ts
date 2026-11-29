@@ -15,7 +15,7 @@ import { hourSlot } from '@/engine/intraday';
 import { addDays, OPERATING_HOURS, toDateKey } from '@/lib/dates';
 import { uid } from '@/lib/random';
 
-/** Estado global de la aplicación. Todo vive en memoria: no hay base de datos. */
+/** Estado global de la aplicación, hidratado desde Supabase PostgreSQL vía API Flask. */
 export interface AppState {
   /** Reloj virtual de la tienda (ms). Avanza con el simulador. */
   now: number;
@@ -72,10 +72,10 @@ export function createInitialState(nowTs: number = Date.now()): AppState {
       log({ ts: nowTs - 60_000, productId: p.id, type: 'VENTA', qty: sold, user: 'Caja 1', reason: `Ventas acumuladas del día (${slotNow + 1} franjas)`, amount: sold * p.price });
     }
   }
-  log({ ts: at(3), productId: 'lac-leche', type: 'REPOSICION', qty: 24, user: 'Rosa (reposición)', reason: 'Reposición interna' });
+  log({ ts: at(3), productId: 'lac-leche', type: 'REPOSICION', qty: 24, user: 'Repositor Turno A', reason: 'Reposición interna' });
   log({ ts: at(4), productId: 'beb-agua', type: 'ENTRADA', qty: 60, user: 'Centro de distribución', reason: 'Guía de remisión' });
-  log({ ts: at(5), productId: 'lac-yogurt', type: 'MERMA', qty: 2, user: 'Luis (almacén)', reason: 'Merma por vencimiento' });
-  log({ ts: at(6), productId: 'aba-arroz', type: 'REPOSICION', qty: 24, user: 'Rosa (reposición)', reason: 'Reposición interna' });
+  log({ ts: at(5), productId: 'lac-yogurt', type: 'MERMA', qty: 2, user: 'Almacén Turno A', reason: 'Merma por vencimiento' });
+  log({ ts: at(6), productId: 'aba-arroz', type: 'REPOSICION', qty: 24, user: 'Repositor Turno A', reason: 'Reposición interna' });
   movements.sort((a, b) => b.ts - a.ts);
 
   return {

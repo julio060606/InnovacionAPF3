@@ -1,0 +1,9 @@
+{
+  "registros_reales_encontrados": 0,
+  "minimo_requerido": 30,
+  "cumple_minimo_30": false,
+  "reales_usados_en_entrenamiento_bonificacion": 0,
+  "estado": "PENDIENTE_CAPTURA_REAL",
+  "mensaje": "No existen aún registros con origen='real' en dataset_ventas_3a.csv. Por integridad académica (Condición 5), ningún registro simulado fue rotulado como real. Para incorporar los >=30 registros reales anonimizados de Tiendas 3A, ejecutar: python backend/import_real_data.py --csv <archivo_real.csv> (o --from-supabase) y re-ejecutar train_model.py.",
+  "casos": []
+}

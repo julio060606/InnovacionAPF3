@@ -35,7 +35,7 @@ export function MovementDialog({
   kind?: MovementKind;
   initialQty?: number;
 }) {
-  const { state, dispatch, insights, categoryById, productById } = useStore();
+  const { state, dispatch, insights, categoryById, productById, refreshMLForProduct } = useStore();
   const toast = useToast();
   const [productId, setProductId] = useState(initialProduct ?? state.products[0]?.id);
   const [kind, setKind] = useState<MovementKind>(initialKind);
@@ -179,8 +179,20 @@ export function MovementDialog({
       } else {
         console.warn('[Kardex Sync] El backend no pudo persistir en Supabase.');
       }
+
+      // Flujo end-to-end PROY (Paso 3): disparar inferencia real al modelo ML en servidor con el stock actualizado
+      const newTotalStock = Number((preview.g + preview.a).toFixed(2));
+      const mlResp = await refreshMLForProduct(p.id, newTotalStock);
+      if (mlResp) {
+        toast(
+          mlResp.degraded
+            ? `Modo degradado (${p.name}): ${mlResp.recommended_action}`
+            : `ML PROY (${mlResp.model_version}): ${mlResp.demanda_predicha_dia} ${unit}/día · ${mlResp.recommended_action}`,
+          mlResp.degraded || mlResp.requiere_orden ? 'warning' : 'info',
+        );
+      }
     } catch (e) {
-      console.warn('[Kardex Sync] Error de red persistiendo movimiento:', e);
+      console.warn('[Kardex Sync] Error de red persistiendo movimiento o consultando ML:', e);
     } finally {
       setSubmitting(false);
       onClose();

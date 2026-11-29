@@ -1,4 +1,4 @@
-import { Minus, Plus, Truck } from 'lucide-react';
+import { Loader2, Minus, Plus, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AiTag } from '@/components/ui/Badges';
 import { Modal } from '@/components/ui/Modal';
@@ -6,6 +6,8 @@ import { ProductAvatar } from '@/components/ui/ProductAvatar';
 import { useToast } from '@/components/ui/Toast';
 import { addDays, formatDayShort, toDateKey } from '@/lib/dates';
 import { money, qty } from '@/lib/format';
+import { uid } from '@/lib/random';
+import { createOrdersInBackend } from '@/services/apiClient';
 import { useStore } from '@/store/StoreProvider';
 
 export interface OrderDraft {
@@ -13,11 +15,12 @@ export interface OrderDraft {
   qty: number;
 }
 
-/** Confirmación de pedidos al centro de distribución con cantidades editables por bulto. */
+/** Confirmación de pedidos al centro de distribución con persistencia en Supabase. */
 export function OrderDialog({ open, onClose, items }: { open: boolean; onClose: () => void; items: OrderDraft[] }) {
   const { state, dispatch, productById, categoryById, insights } = useStore();
   const toast = useToast();
   const [packs, setPacks] = useState<Record<string, number>>({});
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -28,11 +31,30 @@ export function OrderDialog({ open, onClose, items }: { open: boolean; onClose: 
   const rows = items.map((it) => productById[it.productId]).filter(Boolean);
   const total = rows.reduce((s, p) => s + (packs[p.id] ?? 0) * p.packSize * p.cost, 0);
 
-  const confirm = () => {
-    const list = rows.map((p) => ({ productId: p.id, qty: (packs[p.id] ?? 0) * p.packSize })).filter((x) => x.qty > 0);
-    if (!list.length) return;
+  const confirm = async () => {
+    const list = rows
+      .map((p) => ({
+        id: uid('OC'),
+        productId: p.id,
+        qty: (packs[p.id] ?? 0) * p.packSize,
+        etaDate: addDays(today, p.leadTimeDays),
+      }))
+      .filter((x) => x.qty > 0);
+    if (!list.length || submitting) return;
+
+    setSubmitting(true);
     dispatch({ type: 'CREATE_ORDERS', items: list });
-    toast(list.length === 1 ? `Pedido de ${productById[list[0].productId].name} enviado al centro de distribución.` : `${list.length} pedidos enviados al centro de distribución.`);
+    const persisted = await createOrdersInBackend(list);
+    setSubmitting(false);
+
+    toast(
+      persisted
+        ? list.length === 1
+          ? `Pedido de ${productById[list[0].productId].name} guardado en Supabase y enviado al CD.`
+          : `${list.length} pedidos guardados en Supabase y enviados al CD.`
+        : `${list.length} pedido(s) registrados localmente (el servidor no respondió al guardar en BD).`,
+      persisted ? 'success' : 'warning',
+    );
     onClose();
   };
 
@@ -44,7 +66,7 @@ export function OrderDialog({ open, onClose, items }: { open: boolean; onClose: 
       title={rows.length > 1 ? `Generar ${rows.length} pedidos sugeridos` : 'Generar pedido'}
       subtitle={
         <span className="inline-flex items-center gap-1.5">
-          <AiTag /> Cantidades sugeridas por el modelo; puedes ajustarlas antes de confirmar.
+          <AiTag /> Cantidades sugeridas por el modelo ML; requiere confirmación humana (Ley N.° 31814).
         </span>
       }
       footer={
@@ -52,11 +74,12 @@ export function OrderDialog({ open, onClose, items }: { open: boolean; onClose: 
           <span className="mr-auto self-center text-sm text-muted">
             Costo estimado: <strong className="num text-ink">{money(total)}</strong>
           </span>
-          <button className="btn-ghost" onClick={onClose}>
+          <button className="btn-ghost" onClick={onClose} disabled={submitting}>
             Cancelar
           </button>
-          <button className="btn-primary" onClick={confirm} disabled={total <= 0}>
-            <Truck size={16} aria-hidden /> Confirmar pedido
+          <button className="btn-primary" onClick={confirm} disabled={total <= 0 || submitting}>
+            {submitting ? <Loader2 size={16} className="animate-spin" /> : <Truck size={16} aria-hidden />}
+            {submitting ? 'Guardando...' : 'Confirmar pedido'}
           </button>
         </>
       }

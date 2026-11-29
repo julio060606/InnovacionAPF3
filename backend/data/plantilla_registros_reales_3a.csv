@@ -1,0 +1,6 @@
+fecha,producto_id,unidades_vendidas
+# Plantilla para importar >= 30 registros reales anonimizados de Tiendas 3A (Condición 5)
+# Reemplaza estas líneas comentadas con filas reales (sin DNI ni datos personales), por ejemplo:
+# 2026-11-10,lac-leche,38
+# 2026-11-10,fv-mandarina,16.5
+# Luego ejecuta: python backend/import_real_data.py --csv backend/data/plantilla_registros_reales_3a.csv

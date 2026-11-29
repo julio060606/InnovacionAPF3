@@ -1,4 +1,4 @@
-import type { EngineSettings, GlobalFilters, Movement, MovementType, Product, SalesHistory, SimulatorState } from '@/domain/types';
+import type { EngineSettings, GlobalFilters, Movement, MovementType, Product, PurchaseOrder, SalesHistory, SimulatorState } from '@/domain/types';
 import { addDays, toDateKey } from '@/lib/dates';
 import { uid } from '@/lib/random';
 import { applySale, roundQty, simulateMinutes, simulateToNextDay } from './simulation';
@@ -16,7 +16,7 @@ export type Action =
   | { type: 'WASTE'; productId: string; qty: number; reason: WasteReason; from: 'gondola' | 'almacen'; user?: string }
   | { type: 'ADJUST'; productId: string; gondola: number; almacen: number; reason?: string; user?: string }
   | { type: 'UPDATE_PRODUCT'; productId: string; patch: Partial<Pick<Product, 'price' | 'cost' | 'gondolaCapacity' | 'leadTimeDays'>> }
-  | { type: 'CREATE_ORDERS'; items: { productId: string; qty: number }[] }
+  | { type: 'CREATE_ORDERS'; items: { id?: string; productId: string; qty: number }[] }
   | { type: 'RECEIVE_ORDER'; orderId: string }
   | { type: 'CANCEL_ORDER'; orderId: string }
   | { type: 'SET_SETTINGS'; patch: Partial<EngineSettings> }
@@ -24,7 +24,7 @@ export type Action =
   | { type: 'SET_FILTERS'; patch: Partial<GlobalFilters> }
   | { type: 'SNOOZE_ALERT'; alertId: string; minutes: number }
   | { type: 'RESET' }
-  | { type: 'HYDRATE_FROM_BACKEND'; products: Product[]; movements: Movement[]; history: SalesHistory; todaySales?: Record<string, number> };
+  | { type: 'HYDRATE_FROM_BACKEND'; products: Product[]; movements: Movement[]; history: SalesHistory; orders?: PurchaseOrder[] | null; todaySales?: Record<string, number> };
 
 const DEFAULT_USER = 'Administrador';
 
@@ -142,7 +142,7 @@ export function reducer(state: AppState, action: Action): AppState {
         .map((it) => {
           const p = state.products.find((x) => x.id === it.productId);
           return {
-            id: uid('OC'),
+            id: it.id ?? uid('OC'),
             productId: it.productId,
             qty: it.qty,
             createdTs: state.now,
@@ -191,6 +191,7 @@ export function reducer(state: AppState, action: Action): AppState {
         products: action.products,
         movements: action.movements,
         history: action.history,
+        orders: action.orders ?? state.orders,
         todaySales: action.todaySales ?? {},
         lostToday: Object.fromEntries(action.products.map((p) => [p.id, 0])),
       };

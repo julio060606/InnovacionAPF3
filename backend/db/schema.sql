@@ -1,7 +1,7 @@
 -- ====================================================================
 -- SCHEMA INVENTARIO INTELIGENTE 3A - SEDE AV. TANTAMAYO 1032 (SMP)
 -- Base de Datos PostgreSQL / Supabase
--- Proyecto: Innovación y Transformación Digital (UTP - APF3 / PROY)
+-- Proyecto: Innovación y Transformación Digital (UTP - PROY Sem. 17)
 -- ====================================================================
 
 -- 1. Categorías de productos
@@ -82,12 +82,14 @@ CREATE TABLE IF NOT EXISTS ordenes_compra (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 6. Predicciones y alertas de Machine Learning
+-- 6. Predicciones y alertas de Machine Learning (Trazabilidad completa PROY)
 CREATE TABLE IF NOT EXISTS predicciones_ml (
     id SERIAL PRIMARY KEY,
     fecha_calculo DATE NOT NULL,
     producto_id VARCHAR(50) REFERENCES productos(id) ON DELETE CASCADE,
+    input_payload JSONB,
     consumo_promedio_7d NUMERIC(10, 2),
+    demanda_predicha_dia NUMERIC(10, 2),
     demanda_predicha_7d NUMERIC(10, 2),
     tendencia_semanal NUMERIC(10, 4),
     stock_seguridad NUMERIC(10, 2),
@@ -97,11 +99,24 @@ CREATE TABLE IF NOT EXISTS predicciones_ml (
     riesgo VARCHAR(20),
     pedido_sugerido_bultos INT DEFAULT 0,
     pedido_sugerido_unidades NUMERIC(10, 2) DEFAULT 0,
-    modelo_version VARCHAR(50) DEFAULT 'scikit-learn-v1',
+    umbral_aplicado NUMERIC(6, 4) DEFAULT 0.9500,
+    degradado BOOLEAN DEFAULT FALSE,
+    motivo_degradacion TEXT,
+    accion_negocio TEXT,
+    modelo_version VARCHAR(80) DEFAULT 'PROY-v2',
     mape_backtest NUMERIC(10, 2),
     origen VARCHAR(20) NOT NULL DEFAULT 'simulado',
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Migración idempotente para bases ya desplegadas en APF3
+ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS input_payload JSONB;
+ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS demanda_predicha_dia NUMERIC(10, 2);
+ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS umbral_aplicado NUMERIC(6, 4) DEFAULT 0.9500;
+ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS degradado BOOLEAN DEFAULT FALSE;
+ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS motivo_degradacion TEXT;
+ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS accion_negocio TEXT;
+ALTER TABLE predicciones_ml ALTER COLUMN modelo_version TYPE VARCHAR(80);
 
 -- Índices para alto rendimiento
 CREATE INDEX IF NOT EXISTS idx_historial_fecha ON historial_ventas(fecha);
@@ -109,3 +124,5 @@ CREATE INDEX IF NOT EXISTS idx_historial_prod ON historial_ventas(producto_id);
 CREATE INDEX IF NOT EXISTS idx_kardex_ts ON movimientos_kardex(ts DESC);
 CREATE INDEX IF NOT EXISTS idx_kardex_prod ON movimientos_kardex(producto_id);
 CREATE INDEX IF NOT EXISTS idx_pred_fecha_prod ON predicciones_ml(fecha_calculo, producto_id);
+CREATE INDEX IF NOT EXISTS idx_pred_created ON predicciones_ml(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ordenes_estado ON ordenes_compra(estado, created_at DESC);

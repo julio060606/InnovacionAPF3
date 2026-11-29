@@ -1,0 +1,136 @@
+{
+  "model_version": "PROY-20261129-89ae577b",
+  "model_sha256": "89ae577bc772fa3d0c30ab982de5a8fcaa042aef0a439645a0019a97974386d8",
+  "trained_at": "2026-11-29T11:21:01.225973",
+  "random_state": 42,
+  "split_date": "2026-10-22",
+  "algorithm": "PROY Extra Trees Regressor",
+  "sklearn_estimator": "ExtraTreesRegressor",
+  "uses_proy_features": true,
+  "features_num": [
+    "precio",
+    "costo",
+    "lag_1d",
+    "lag_7d",
+    "media_movil_7d",
+    "std_movil_7d",
+    "dia_semana",
+    "es_fin_de_semana",
+    "es_quincena",
+    "media_movil_14d",
+    "tendencia_7d",
+    "ratio_lag1_media7",
+    "margen_pct",
+    "es_feriado",
+    "dia_sen",
+    "dia_cos"
+  ],
+  "features_cat": [
+    "categoria_id"
+  ],
+  "metrics_test": {
+    "rmse": 4.45,
+    "mae": 2.67,
+    "r2": 0.925,
+    "mape": 14.68
+  },
+  "cv_mape_train_pct": 14.89,
+  "meta_negocio": "MAPE <= 16.0%",
+  "valid_ranges": {
+    "precio": {
+      "min": 1.5,
+      "max": 18.9,
+      "p99": 18.9
+    },
+    "costo": {
+      "min": 0.9,
+      "max": 14.2,
+      "p99": 14.2
+    },
+    "lag_1d": {
+      "min": 2.0,
+      "max": 89.0,
+      "p99": 64.0
+    },
+    "lag_7d": {
+      "min": 2.0,
+      "max": 85.0,
+      "p99": 63.0
+    },
+    "media_movil_7d": {
+      "min": 2.4286,
+      "max": 73.1429,
+      "p99": 61.6057
+    },
+    "std_movil_7d": {
+      "min": 0.378,
+      "max": 17.7268,
+      "p99": 13.346
+    },
+    "dia_semana": {
+      "min": 0.0,
+      "max": 6.0,
+      "p99": 6.0
+    },
+    "es_fin_de_semana": {
+      "min": 0.0,
+      "max": 1.0,
+      "p99": 1.0
+    },
+    "es_quincena": {
+      "min": 0.0,
+      "max": 1.0,
+      "p99": 1.0
+    },
+    "media_movil_14d": {
+      "min": 2.5714,
+      "max": 71.9286,
+      "p99": 60.8657
+    },
+    "tendencia_7d": {
+      "min": -0.5045,
+      "max": 1.5286,
+      "p99": 0.7619
+    },
+    "ratio_lag1_media7": {
+      "min": 0.4375,
+      "max": 2.0241,
+      "p99": 1.5525
+    },
+    "margen_pct": {
+      "min": 0.2143,
+      "max": 0.4,
+      "p99": 0.4
+    },
+    "es_feriado": {
+      "min": 0.0,
+      "max": 1.0,
+      "p99": 1.0
+    },
+    "dia_sen": {
+      "min": -0.9749,
+      "max": 0.9749,
+      "p99": 0.9749
+    },
+    "dia_cos": {
+      "min": -0.901,
+      "max": 1.0,
+      "p99": 1.0
+    }
+  },
+  "max_plausible_prediction": 222.5,
+  "default_thresholds": {
+    "service_level": 0.95,
+    "risk_threshold_high": 0.5,
+    "risk_threshold_medium": 0.2
+  },
+  "allowed_categories": [
+    "aba",
+    "beb",
+    "cui",
+    "fv",
+    "lac",
+    "lim",
+    "pan"
+  ]
+}

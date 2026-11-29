@@ -1,9 +1,14 @@
+import os
 import datetime
 import math
 import random
 import sys
 import psycopg2
 from psycopg2.extras import execute_batch
+from dotenv import load_dotenv
+
+# Cargar variables de entorno desde backend/.env (Ley N.° 29733 - Sin credenciales hardcodeadas)
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 # Asegurar codificación utf-8 en consola Windows
 if sys.stdout.encoding != 'utf-8':
@@ -12,8 +17,8 @@ if sys.stdout.encoding != 'utf-8':
     except Exception:
         pass
 
-# Configuración de conexión a Supabase PostgreSQL (Pooler IPv4)
-DB_URI = "postgresql://postgres.uqkkjfsuvjwyyixcubmt:[PASSWORD]@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
+# Configuración de conexión a Supabase PostgreSQL mediante variable de entorno
+DB_URI = os.getenv("DATABASE_URL")
 
 CATEGORIES = [
     {"id": "fv", "name": "Frutas y verduras", "emoji": "🍊", "color_slot": 0, "lead_time_dias": 1},
@@ -86,6 +91,11 @@ def payday_factor(d: datetime.date) -> float:
     return 1.0
 
 def main():
+    if not DB_URI:
+        raise RuntimeError(
+            "Variable de entorno DATABASE_URL no definida. "
+            "Configura backend/.env siguiendo backend/.env.example antes de ejecutar la migración."
+        )
     print("=== Conectando a Supabase PostgreSQL ===")
     conn = psycopg2.connect(DB_URI)
     conn.autocommit = False
@@ -233,17 +243,17 @@ def main():
         },
         {
             "id": "MV-INIT-002", "ts": 1794240000000, "fecha_hora": "2026-11-09 09:30:00-05",
-            "producto_id": "lac-leche", "tipo": "REPOSICION", "cantidad": 24, "usuario": "Rosa (reposición)",
+            "producto_id": "lac-leche", "tipo": "REPOSICION", "cantidad": 24, "usuario": "Repositor Turno A",
             "motivo": "Reposición interna a góndola", "monto": None, "gondola_despues": 12, "almacen_despues": 24, "origen": "simulado"
         },
         {
             "id": "MV-INIT-003", "ts": 1794243600000, "fecha_hora": "2026-11-09 10:30:00-05",
-            "producto_id": "lac-yogurt", "tipo": "MERMA", "cantidad": 2, "usuario": "Luis (almacén)",
+            "producto_id": "lac-yogurt", "tipo": "MERMA", "cantidad": 2, "usuario": "Almacén Turno A",
             "motivo": "Vencimiento / rotura de sello", "monto": 13.8, "gondola_despues": 20, "almacen_despues": 36, "origen": "simulado"
         },
         {
             "id": "MV-INIT-004", "ts": 1794247200000, "fecha_hora": "2026-11-09 11:30:00-05",
-            "producto_id": "aba-arroz", "tipo": "REPOSICION", "cantidad": 24, "usuario": "Rosa (reposición)",
+            "producto_id": "aba-arroz", "tipo": "REPOSICION", "cantidad": 24, "usuario": "Repositor Turno A",
             "motivo": "Reposición interna a góndola", "monto": None, "gondola_despues": 48, "almacen_despues": 240, "origen": "simulado"
         }
     ]

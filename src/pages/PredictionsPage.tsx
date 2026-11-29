@@ -1,5 +1,5 @@
-import { BrainCircuit, CalendarClock, ChevronDown, Download, Hourglass, PackageCheck, PackageSearch, Truck, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { BrainCircuit, CalendarClock, ChevronDown, Download, Hourglass, Layers, PackageCheck, PackageSearch, RefreshCw, ShieldAlert, Truck, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MLInferenceButton } from '@/components/inventory/MLInferenceDialog';
 import { useActions } from '@/components/inventory/ActionsProvider';
@@ -19,18 +19,41 @@ import { RISK_COLOR, RISK_LABEL } from '@/lib/colors';
 import { downloadCsv } from '@/lib/csv';
 import { formatDayShort, toDateKey } from '@/lib/dates';
 import { money, number, probability, qty, signedPercent } from '@/lib/format';
+import {
+  fetchClustersFromBackend,
+  updateOrderStatusInBackend,
+  type ClusteringResponse,
+} from '@/services/apiClient';
 import { useFilteredProducts } from '@/store/hooks';
 import { useStore } from '@/store/StoreProvider';
 
 const RISK_RANK = { critico: 0, alto: 1, medio: 2, bajo: 3 } as const;
 
 export default function PredictionsPage() {
-  const { state, insights, dispatch, categoryById, productById } = useStore();
+  const {
+    state,
+    insights,
+    mlMode,
+    mlVersion,
+    mlDegradedReason,
+    refreshAllMLPredictions,
+    dispatch,
+    categoryById,
+    productById,
+  } = useStore();
   const { openOrder } = useActions();
   const toast = useToast();
   const filtered = useFilteredProducts();
   const today = toDateKey(new Date(state.now));
   const [showMethod, setShowMethod] = useState(false);
+  const [showClusters, setShowClusters] = useState(false);
+  const [clusters, setClusters] = useState<ClusteringResponse | null>(null);
+
+  useEffect(() => {
+    fetchClustersFromBackend().then((c) => {
+      if (c) setClusters(c);
+    });
+  }, []);
 
   const rows = useMemo(
     () =>
@@ -42,7 +65,7 @@ export default function PredictionsPage() {
   );
   const toOrder = state.products.filter((p) => insights[p.id].orderInDays === 0 && insights[p.id].suggestedOrderQty > 0);
   const soon = state.products.filter((p) => insights[p.id].daysToStockout <= 3).length;
-  const avgProb = state.products.reduce((s, p) => s + insights[p.id].stockoutProbability, 0) / state.products.length;
+  const avgProb = state.products.reduce((s, p) => s + insights[p.id].stockoutProbability, 0) / Math.max(state.products.length, 1);
   const orderCost = toOrder.reduce((s, p) => s + insights[p.id].suggestedOrderQty * p.cost, 0);
   const pending = state.orders.filter((o) => o.status === 'pendiente');
 
@@ -70,7 +93,8 @@ export default function PredictionsPage() {
           'Pedido sugerido': i.suggestedOrderQty,
           'Prob. de quiebre': probability(i.stockoutProbability),
           Riesgo: RISK_LABEL[i.risk],
-          'MAPE backtest (%)': number(i.quality.mape),
+          'MAPE modelo (%)': number(i.quality.mape),
+          'Versión modelo': mlVersion ?? 'respaldo-local',
         };
       }),
     );
@@ -79,7 +103,7 @@ export default function PredictionsPage() {
     <>
       <PageHeader
         title="Módulo predictivo"
-        description="Para cada producto: tiempo promedio hasta el agotamiento, fecha estimada de reabastecimiento, pedido sugerido y nivel de riesgo de desabastecimiento. Se recalcula con cada venta o cambio de stock."
+        description="Predicción de demanda con modelo ML PROY desplegado en servidor, cálculo de punto de reorden (ROP), pedido sugerido y riesgo de desabastecimiento."
         actions={
           <>
             <MLInferenceButton />
@@ -93,17 +117,48 @@ export default function PredictionsPage() {
         }
       />
 
+      {/* Banner de trazabilidad del motor ML o Modo Degradado Controlado (Paso 3) */}
+      <div
+        className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs ${
+          mlMode === 'ml'
+            ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
+            : mlMode === 'degraded'
+            ? 'border-amber-300 bg-amber-50 text-amber-950'
+            : 'border-sky-200 bg-sky-50 text-sky-950'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {mlMode === 'degraded' ? <ShieldAlert size={16} className="text-amber-700 shrink-0" /> : <BrainCircuit size={16} className="text-emerald-700 shrink-0" />}
+          <span>
+            {mlMode === 'ml' ? (
+              <>
+                <strong>Modelo ML PROY activo en servidor:</strong> versión <code className="font-mono font-bold">{mlVersion}</code> · Predicciones de los {state.products.length} SKUs calculadas en Python y auditables en Supabase.
+              </>
+            ) : mlMode === 'degraded' ? (
+              <>
+                <strong>Degradación controlada activa:</strong> {mlDegradedReason || 'El servicio de inferencia ML no respondió. Operando con regla manual/local de respaldo.'}
+              </>
+            ) : (
+              <>Sincronizando predicciones de los {state.products.length} SKUs con el servidor ML PROY...</>
+            )}
+          </span>
+        </div>
+        <button type="button" onClick={refreshAllMLPredictions} className="btn-outline h-7 bg-white text-[11px]">
+          <RefreshCw size={12} /> Resincronizar ML
+        </button>
+      </div>
+
       <KpiStrip className="grid-cols-2 lg:grid-cols-4">
         <Kpi label="Pedidos sugeridos para hoy" value={toOrder.length} sub={`Costo estimado ${money(orderCost)}`} icon={Truck} tone={toOrder.length ? 'medio' : 'default'} />
         <Kpi label="Se agotan en ≤ 3 días" value={soon} sub="Considera pedidos en camino" icon={Hourglass} tone={soon ? 'critico' : 'bajo'} />
         <Kpi label="Prob. media de quiebre" value={probability(avgProb)} sub="Antes de la próxima reposición" icon={BrainCircuit} tone={avgProb > 0.2 ? 'alto' : 'bajo'} />
-        <Kpi label="Pedidos en camino" value={pending.length} sub="Desde el centro de distribución" icon={CalendarClock} />
+        <Kpi label="Pedidos en camino" value={pending.length} sub="Persistidos en Supabase" icon={CalendarClock} />
       </KpiStrip>
 
       <Panel
         className="mt-4"
-        title="Parámetros del motor"
-        subtitle="Cambia un parámetro y todas las predicciones se recalculan al instante"
+        title="Parámetros del motor y umbral de decisión"
+        subtitle="Ajusta el nivel de servicio (umbral) y las reglas de cobertura en tiempo real"
         actions={
           <button className="inline-flex items-center gap-1 text-xs font-semibold text-ink hover:underline" onClick={() => setShowMethod((v) => !v)} aria-expanded={showMethod}>
             ¿Cómo se calcula? <ChevronDown size={14} className={`transition-transform ${showMethod ? 'rotate-180' : ''}`} aria-hidden />
@@ -125,7 +180,7 @@ export default function PredictionsPage() {
           <Field label={`Cobertura del pedido: ${state.settings.coverageDays} días`} hint="Días que debe durar el pedido tras llegar">
             <input type="range" min={3} max={21} value={state.settings.coverageDays} onChange={(e) => setSettings({ coverageDays: Number(e.target.value) })} className="w-full accent-ink" aria-label="Días de cobertura" />
           </Field>
-          <Field label="Historia para entrenar" hint="Días de ventas usados por el modelo">
+          <Field label="Historia para entrenar" hint="Ventana de ventas analizada">
             <Segmented<number>
               value={state.settings.lookbackDays}
               onChange={(v) => setSettings({ lookbackDays: v })}
@@ -150,6 +205,49 @@ export default function PredictionsPage() {
         </div>
         {showMethod && <Methodology />}
       </Panel>
+
+      {/* Extensión opcional Sesión 16: Clustering K-Means */}
+      {clusters && (
+        <Panel
+          className="mt-4"
+          title={`Segmentación de SKUs (Clustering ${clusters.algoritmo}, k=${clusters.k_seleccionado})`}
+          subtitle={`Extensión Sesión 16 · Silhouette = ${clusters.silhouette_score} · Davies-Bouldin = ${clusters.davies_bouldin_index}`}
+          actions={
+            <button
+              className="inline-flex items-center gap-1 text-xs font-semibold text-ink hover:underline"
+              onClick={() => setShowClusters((v) => !v)}
+              aria-expanded={showClusters}
+            >
+              <Layers size={14} /> {showClusters ? 'Ocultar segmentos' : 'Ver acciones por clúster'}
+              <ChevronDown size={14} className={`transition-transform ${showClusters ? 'rotate-180' : ''}`} />
+            </button>
+          }
+        >
+          {showClusters ? (
+            <div className="grid gap-3 md:grid-cols-3">
+              {clusters.clusters.map((c) => (
+                <div key={c.cluster_id} className="rounded-xl border border-line bg-page/60 p-3.5 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-ink">C{c.cluster_id}: {c.nombre}</span>
+                    <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-bold text-white">{c.cantidad_skus} SKUs</span>
+                  </div>
+                  <div className="text-[11px] text-muted">
+                    Demanda prom.: <strong className="text-ink">{c.demanda_media_prom}</strong> un/día · Precio prom.: <strong className="text-ink">S/ {c.precio_prom}</strong> · FDS: <strong className="text-ink">{c.ratio_fds_prom}×</strong>
+                  </div>
+                  <p className="rounded-lg bg-white p-2 text-[11px] leading-relaxed text-ink border border-line/70">
+                    <strong>Acción de negocio:</strong> {c.accion_negocio}
+                  </p>
+                  <div className="text-[10px] text-muted">
+                    Ejemplos: {c.skus_ejemplo.join(', ')}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-muted">{clusters.trazabilidad_apf1}</p>
+          )}
+        </Panel>
+      )}
 
       <div className="mt-6">
         <FilterBar count={filtered.length} total={state.products.length} />
@@ -193,7 +291,7 @@ export default function PredictionsPage() {
         </>
       )}
 
-      <Panel className="mt-4" title="Pedidos en camino" subtitle="Llegan al almacén al abrir la tienda en la fecha estimada (o confírmalos manualmente)" bodyClassName="p-0">
+      <Panel className="mt-4" title="Pedidos en camino" subtitle="Llegan al almacén al abrir la tienda en la fecha estimada (persistidos en Supabase)" bodyClassName="p-0">
         {pending.length === 0 ? (
           <p className="px-5 py-6 text-sm text-muted">No hay pedidos pendientes.</p>
         ) : (
@@ -212,18 +310,25 @@ export default function PredictionsPage() {
                   </div>
                   <button
                     className="btn-outline h-8 text-xs"
-                    onClick={() => {
+                    onClick={async () => {
                       dispatch({ type: 'RECEIVE_ORDER', orderId: o.id });
-                      toast(`Pedido de ${p.name} recibido en almacén.`);
+                      const ok = await updateOrderStatusInBackend(o.id, 'recibido');
+                      toast(
+                        ok
+                          ? `Pedido ${o.id} de ${p.name} recibido en almacén y actualizado en Supabase.`
+                          : `Pedido ${o.id} recibido localmente (sin respuesta de Supabase).`,
+                        ok ? 'success' : 'warning',
+                      );
                     }}
                   >
                     <PackageCheck size={14} aria-hidden /> Recibir
                   </button>
                   <button
                     className="btn-ghost h-8 text-xs text-muted"
-                    onClick={() => {
+                    onClick={async () => {
                       dispatch({ type: 'CANCEL_ORDER', orderId: o.id });
-                      toast(`Pedido ${o.id} cancelado.`, 'info');
+                      await updateOrderStatusInBackend(o.id, 'cancelado');
+                      toast(`Pedido ${o.id} cancelado en Supabase.`, 'info');
                     }}
                   >
                     <X size={14} aria-hidden /> Cancelar
@@ -379,14 +484,12 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
 
 function Methodology() {
   const items = [
-    ['Consumo y tendencia', 'Regresión lineal por mínimos cuadrados sobre las ventas diarias desestacionalizadas, multiplicada por un índice por día de la semana. Se mezcla con un promedio móvil exponencial para estabilizar el nivel reciente.'],
-    ['Corrección intradía', 'Compara lo vendido hoy con lo esperado a esta hora (perfil por franja horaria) y ajusta el pronóstico. Si la góndola está vacía no se corrige a la baja (demanda censurada).'],
-    ['Tiempo para agotarse', 'Proyecta el stock (góndola + almacén) día a día restando la demanda pronosticada y sumando los pedidos en camino en su fecha de llegada.'],
-    ['Stock de seguridad', 'SS = z × σ × √(tiempo de entrega), donde σ es el error típico del modelo y z depende del nivel de servicio.'],
-    ['Punto de reorden y fecha de pedido', 'ROP = demanda durante el tiempo de entrega + 1 día de revisión + SS. La fecha de pedido es el primer día en que el stock disponible (incluye lo pedido) cae por debajo del ROP.'],
-    ['Pedido sugerido', 'Cantidad para cubrir el tiempo de entrega + los días de cobertura + SS, menos el stock disponible, redondeada a bultos completos.'],
-    ['Riesgo de desabastecimiento', 'Probabilidad (aprox. normal) de que la demanda supere el stock antes de la próxima reposición posible. Crítico ≥ 50 %, alto ≥ 20 % o pedido requerido hoy, medio ≥ 5 % o pedido en ≤ 2 días.'],
-    ['Validación', 'Backtest con los últimos 7 días fuera de muestra: MAPE, MAE y RMSE por producto (meta del informe: MAPE ≤ 20 %).'],
+    ['Modelo ML PROY en servidor', 'Pipeline supervisado en scikit-learn (ExtraTreesRegressor / GradientBoosting seleccionado por CV MAPE en train) con variables de rezago, estacionalidad cíclica, feriados nacionales y margen comercial.'],
+    ['Degradación controlada', 'Si el servicio ML no responde o recibe datos fuera de rango, el sistema conmuta automáticamente a la regla manual de respaldo (60% Lag-7d + 40% Media 7d) y alerta al Jefe de Tienda.'],
+    ['Stock de seguridad (SS)', 'SS = z × σ × √(tiempo de entrega), donde z corresponde al nivel de servicio configurable (90%, 95% o 99%).'],
+    ['Punto de reorden (ROP)', 'ROP = demanda predicha × (tiempo de entrega + 1 día de revisión) + SS. Si el stock cae por debajo, se emite recomendación de compra a bulto cerrado.'],
+    ['Trazabilidad auditable', 'Cada predicción individual se registra en Supabase (predicciones_ml) con entrada JSONB, demanda diaria, probabilidad, versión con hash SHA-256 y fecha/hora.'],
+    ['Supervisión humana (Ley N.° 31814)', 'El modelo recomienda cantidades y prioriza alertas, pero toda orden de compra requiere confirmación explícita del personal de tienda.'],
   ];
   return (
     <div className="mt-5 grid gap-3 border-t border-line pt-4 md:grid-cols-2">

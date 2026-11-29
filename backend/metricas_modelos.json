@@ -1,118 +1,44 @@
 {
-  "fecha_entrenamiento": "2026-11-13T22:48:52.793836",
+  "fecha_entrenamiento": "2026-11-29T11:21:01.225973",
+  "model_version": "PROY-20261129-89ae577b",
+  "model_sha256": "89ae577bc772fa3d0c30ab982de5a8fcaa042aef0a439645a0019a97974386d8",
+  "random_state": 42,
   "target": "unidades_vendidas_diarias",
   "meta_negocio": "MAPE <= 16.0%",
-  "modelo_seleccionado": "Gradient Boosting Regressor",
-  "tabla_comparativa": [
+  "modelo_seleccionado": "PROY Extra Trees Regressor",
+  "tabla_correccion_apf3": [
     {
-      "Modelo": "Línea Base 1 (Promedio)",
-      "Semana": "-",
-      "Train RMSE": "-",
-      "Test RMSE": 16.35,
-      "Test MAE": 11.41,
-      "Test R²": -0.02,
-      "Test MAPE (%)": 104.06
+      "id": "CORR-01",
+      "observacion_apf3": "GridSearchCV en train_model.py (RF y GB) descartaba best_estimator_ y reentrenaba con hiperparámetros hardcodeados.",
+      "correccion_aplicada": "Uso estricto de grid_*.best_estimator_ seleccionado únicamente por validación cruzada temporal (TimeSeriesSplit) en train, sin tocar el test set.",
+      "evidencia": "backend/train_model.py (función entrenar_y_evaluar) y campo espacios_busqueda_cv en metricas_modelos.json."
     },
     {
-      "Modelo": "Línea Base 2 (Naive Lag-7d)",
-      "Semana": "-",
-      "Train RMSE": "-",
-      "Test RMSE": 5.6,
-      "Test MAE": 3.45,
-      "Test R²": 0.88,
-      "Test MAPE (%)": 18.85
+      "id": "CORR-02",
+      "observacion_apf3": "Los gráficos de evaluación y el modal frontend tenían métricas hardcodeadas (R² = 0.923, MAPE = 15.63%, RMSE = 4.48).",
+      "correccion_aplicada": "Títulos de gráficos, respuestas de /api/predict y vistas del frontend ahora leen dinámicamente las métricas y versión SHA-256 desde modelo_metadata.json.",
+      "evidencia": "backend/train_model.py (generar_graficos_evaluacion), backend/app.py y src/components/inventory/MLInferenceDialog.tsx."
     },
     {
-      "Modelo": "Ridge Regression",
-      "Semana": "Sem. 13",
-      "Train RMSE": 3.82,
-      "Test RMSE": 4.7,
-      "Test MAE": 2.96,
-      "Test R²": 0.916,
-      "Test MAPE (%)": 19.26
+      "id": "CORR-03",
+      "observacion_apf3": "La auditoría de coherencia en código verificaba 4 de los 7 criterios exigidos en la sección 4.2.",
+      "correccion_aplicada": "Implementación automatizada en código de los 7 criterios completos (escala del negocio, rangos/unidades, consistencia lógica/temporal, relaciones plausibles, señal ni nula ni perfecta, Contrato de Datos APF2 y mezcla real+simulado).",
+      "evidencia": "backend/train_model.py (auditar_coherencia_7_criterios) y sección auditoria_coherencia_7_criterios en metricas_modelos.json."
     },
     {
-      "Modelo": "Random Forest Regressor",
-      "Semana": "Sem. 14",
-      "Train RMSE": 2.45,
-      "Test RMSE": 4.76,
-      "Test MAE": 2.89,
-      "Test R²": 0.914,
-      "Test MAPE (%)": 15.85
+      "id": "CORR-04",
+      "observacion_apf3": "Credenciales de Supabase hardcodeadas en app.py, migrate_and_seed.py y README.md, además de nombres propios en seed (riesgo Ley N.° 29733).",
+      "correccion_aplicada": "Eliminación total de credenciales hardcodeadas (lectura exclusiva desde DATABASE_URL/.env) y anonimización de roles operativos (Repositor Turno A, Almacén Turno A).",
+      "evidencia": "backend/app.py, backend/db/migrate_and_seed.py, src/store/state.ts y test de seguridad en backend/test_proy_compliance.py."
     },
     {
-      "Modelo": "Gradient Boosting Regressor",
-      "Semana": "Sem. 14",
-      "Train RMSE": 2.54,
-      "Test RMSE": 4.48,
-      "Test MAE": 2.72,
-      "Test R²": 0.923,
-      "Test MAPE (%)": 15.63
+      "id": "CORR-05",
+      "observacion_apf3": "Endpoint /api/predict aceptaba entradas inválidas con valores por defecto, no detectaba predicciones fuera de rango ni registraba el payload de entrada completo.",
+      "correccion_aplicada": "Validación estricta HTTP 400, detección de fuera de rango con degradación controlada (regla de respaldo + escalamiento), umbral configurable y registro completo (entrada, salida, probabilidad, versión, timestamp) en predicciones_ml.",
+      "evidencia": "backend/app.py (/api/predict y /api/predictions), backend/db/schema.sql y tests en backend/test_proy_compliance.py."
     }
   ],
-  "importancia_variables": [
-    {
-      "variable": "lag_7d",
-      "importancia": 0.4761,
-      "importancia_pct": 47.61,
-      "coef_ridge": 4.727
-    },
-    {
-      "variable": "media_movil_7d",
-      "importancia": 0.4508,
-      "importancia_pct": 45.08,
-      "coef_ridge": 7.1573
-    },
-    {
-      "variable": "lag_1d",
-      "importancia": 0.023,
-      "importancia_pct": 2.3,
-      "coef_ridge": 0.9291
-    },
-    {
-      "variable": "dia_semana",
-      "importancia": 0.0185,
-      "importancia_pct": 1.85,
-      "coef_ridge": 0.1251
-    },
-    {
-      "variable": "es_fin_de_semana",
-      "importancia": 0.01,
-      "importancia_pct": 1.0,
-      "coef_ridge": 1.1376
-    },
-    {
-      "variable": "std_movil_7d",
-      "importancia": 0.0091,
-      "importancia_pct": 0.91,
-      "coef_ridge": -0.4858
-    },
-    {
-      "variable": "es_quincena",
-      "importancia": 0.0046,
-      "importancia_pct": 0.46,
-      "coef_ridge": 0.7417
-    },
-    {
-      "variable": "costo",
-      "importancia": 0.0036,
-      "importancia_pct": 0.36,
-      "coef_ridge": 1.4928
-    },
-    {
-      "variable": "categoria_id_beb",
-      "importancia": 0.0021,
-      "importancia_pct": 0.21,
-      "coef_ridge": 0.8099
-    },
-    {
-      "variable": "precio",
-      "importancia": 0.0015,
-      "importancia_pct": 0.15,
-      "coef_ridge": -1.5149
-    }
-  ],
-  "auditoria_coherencia": {
+  "auditoria_coherencia_7_criterios": {
     "total_filas": 2970,
     "skus_unicos": 33,
     "categorias_unicas": 7,
@@ -123,25 +49,86 @@
     "rotulado_origen": {
       "simulado": 2970
     },
-    "nulos_iniciales": 0,
-    "duplicados_fecha_producto": 0,
-    "violaciones_rango": {
-      "precios_no_positivos": 0,
-      "costos_no_positivos": 0,
-      "precio_menor_a_costo": 0,
-      "unidades_negativas": 0,
-      "inconsistencias_ingresos": 0,
-      "unidades_homogeneas_un_kg": true
-    },
-    "consistencia_temporal_ordenada": true,
-    "relaciones_negocio": {
-      "media_fin_de_semana": 20.33,
-      "media_dias_semana": 15.72,
-      "factor_incremento_fds": 1.294,
-      "media_quincena": 19.84,
-      "media_no_quincena": 17.32,
-      "factor_incremento_quincena": 1.145
-    },
+    "registros_reales": 0,
+    "registros_simulados": 2970,
+    "cumple_minimo_30_reales": false,
+    "criterios_cumplidos": 6,
+    "total_criterios": 7,
+    "todos_cumplen": false,
+    "criterios": [
+      {
+        "numero": 1,
+        "criterio": "Escala del negocio",
+        "cumple": true,
+        "evidencia": "Ingreso diario promedio S/ 2990.00, demanda media 17.72 un/SKU, precios S/ 1.50–S/ 18.90."
+      },
+      {
+        "numero": 2,
+        "criterio": "Rangos y unidades válidas",
+        "cumple": true,
+        "evidencia": "Precios<=0: 0, Costos<=0: 0, Precio<Costo: 0, Demanda<0: 0, Unidades en {un, kg}: True."
+      },
+      {
+        "numero": 3,
+        "criterio": "Consistencia lógica y temporal",
+        "cumple": true,
+        "evidencia": "Nulos=0, Duplicados=0, Inconsistencias ingreso=0, Orden cronológico=True."
+      },
+      {
+        "numero": 4,
+        "criterio": "Relaciones plausibles del negocio",
+        "cumple": true,
+        "evidencia": "Factor Fin de Semana=1.294x (20.33 vs 15.72), Factor Quincena=1.145x (19.84 vs 17.32)."
+      },
+      {
+        "numero": 5,
+        "criterio": "Señal ni nula ni perfecta",
+        "cumple": true,
+        "evidencia": "Señal plausible verificada: R²=0.922 (ni nula <=0.25 ni perfecta >=0.99) y MAPE=15.54% supera ampliamente a Línea Base Dummy (104.06%)."
+      },
+      {
+        "numero": 6,
+        "criterio": "Coherencia con el Contrato de Datos de APF2",
+        "cumple": true,
+        "evidencia": "Columnas faltantes=0, SKUs=33/33, Categorías=7/7."
+      },
+      {
+        "numero": 7,
+        "criterio": "Mezcla real + simulado y rotulado origen",
+        "cumple": false,
+        "evidencia": "Valores origen válidos=True, conteo={'simulado': 2970}. PENDIENTE DE INGESTA REAL: actualmente 0/30 registros reales (no se fabrican datos simulados como reales; ejecutar backend/import_real_data.py al capturar registros reales de la MiPYME)."
+      }
+    ],
+    "tabla_trazabilidad_contrato": [
+      {
+        "componente": "Catálogo SKUs",
+        "esperado_apf2": "33 SKUs en 7 categorías",
+        "obtenido_proy": "33 SKUs en 7 categorías",
+        "estado": "Cumple",
+        "justificacion": "Continuidad exacta del catálogo de Tiendas 3A Tantamayo."
+      },
+      {
+        "componente": "Histórico simulado rotulado",
+        "esperado_apf2": "2,970 filas (33 SKUs × 90 días), origen='simulado'",
+        "obtenido_proy": "2970 filas rotuladas como origen='simulado'",
+        "estado": "Cumple",
+        "justificacion": "Completa el volumen histórico de 90 días con estacionalidad de retail peruano."
+      },
+      {
+        "componente": "Registros reales anonimizados (Condición 5)",
+        "esperado_apf2": "Mínimo 30 filas con origen='real' (solo validación; >30 para reentrenar)",
+        "obtenido_proy": "0 filas con origen='real'",
+        "estado": "Pendiente de captura real (declarado)",
+        "justificacion": "Se mantiene honestidad estricta sin etiquetar datos simulados como reales. Listo script backend/import_real_data.py para incorporar los ≥30 registros reales capturados con la MiPYME."
+      },
+      {
+        "componente": "Variables derivadas PROY (sin fuga)",
+        "esperado_apf2": "10 features base APF3",
+        "obtenido_proy": "17 features (+7 variables de negocio y estacionalidad)",
+        "estado": "Mejorado",
+        "justificacion": "Añadidas media_movil_14d, tendencia_7d, ratio_lag1_media7, margen_pct, es_feriado, dia_sen y dia_cos con shift(1)."
+      }
+    ],
     "estadisticos_target": {
       "media": 17.72,
       "std": 13.75,
@@ -152,5 +139,330 @@
       "max": 103.0,
       "outliers_iqr_conservados": 58
     }
+  },
+  "espacios_busqueda_cv": {
+    "APF3_Corregido_GB": {
+      "espacio": {
+        "model__n_estimators": [
+          80,
+          100,
+          120
+        ],
+        "model__max_depth": [
+          3,
+          4,
+          5
+        ],
+        "model__learning_rate": [
+          0.05,
+          0.08,
+          0.1
+        ],
+        "model__subsample": [
+          0.85
+        ]
+      },
+      "mejores_params": {
+        "model__learning_rate": 0.08,
+        "model__max_depth": 4,
+        "model__n_estimators": 120,
+        "model__subsample": 0.85
+      },
+      "cv_mape_train_pct": 15.51
+    },
+    "PROY Ridge Mejorado": {
+      "espacio": {
+        "model__alpha": [
+          0.5,
+          1.0,
+          5.0,
+          10.0,
+          25.0,
+          50.0
+        ]
+      },
+      "mejores_params": {
+        "model__alpha": 1.0
+      },
+      "cv_mape_train_pct": 17.0
+    },
+    "PROY Random Forest Mejorado": {
+      "espacio": {
+        "model__n_estimators": [
+          100,
+          150
+        ],
+        "model__max_depth": [
+          6,
+          8,
+          10,
+          12
+        ],
+        "model__min_samples_split": [
+          4,
+          8
+        ],
+        "model__min_samples_leaf": [
+          2,
+          4
+        ]
+      },
+      "mejores_params": {
+        "model__max_depth": 8,
+        "model__min_samples_leaf": 4,
+        "model__min_samples_split": 4,
+        "model__n_estimators": 100
+      },
+      "cv_mape_train_pct": 15.41
+    },
+    "PROY Gradient Boosting Mejorado": {
+      "espacio": {
+        "model__loss": [
+          "squared_error",
+          "huber"
+        ],
+        "model__n_estimators": [
+          100,
+          150,
+          200
+        ],
+        "model__max_depth": [
+          3,
+          4
+        ],
+        "model__learning_rate": [
+          0.03,
+          0.05,
+          0.08
+        ],
+        "model__subsample": [
+          0.8,
+          0.9
+        ],
+        "model__min_samples_leaf": [
+          3,
+          5
+        ]
+      },
+      "mejores_params": {
+        "model__learning_rate": 0.08,
+        "model__loss": "huber",
+        "model__max_depth": 4,
+        "model__min_samples_leaf": 3,
+        "model__n_estimators": 100,
+        "model__subsample": 0.9
+      },
+      "cv_mape_train_pct": 15.25
+    },
+    "PROY Extra Trees Regressor": {
+      "espacio": {
+        "model__n_estimators": [
+          120,
+          200
+        ],
+        "model__max_depth": [
+          8,
+          12,
+          null
+        ],
+        "model__min_samples_leaf": [
+          2,
+          4
+        ]
+      },
+      "mejores_params": {
+        "model__max_depth": 12,
+        "model__min_samples_leaf": 4,
+        "model__n_estimators": 200
+      },
+      "cv_mape_train_pct": 14.89
+    }
+  },
+  "tabla_comparativa": [
+    {
+      "Modelo": "Línea Base 1 (Dummy Promedio)",
+      "Etapa": "Base",
+      "Semana": "-",
+      "CV MAPE (Train %)": "-",
+      "Train RMSE": "-",
+      "Test RMSE": 16.35,
+      "Test MAE": 11.41,
+      "Test R²": -0.02,
+      "Test MAPE (%)": 104.06
+    },
+    {
+      "Modelo": "Línea Base 2 (Regla MiPYME Lag-7d)",
+      "Etapa": "Base",
+      "Semana": "-",
+      "CV MAPE (Train %)": "-",
+      "Train RMSE": "-",
+      "Test RMSE": 5.6,
+      "Test MAE": 3.45,
+      "Test R²": 0.88,
+      "Test MAPE (%)": 18.85
+    },
+    {
+      "Modelo": "APF3 Entregado (GradientBoosting - Referencia)",
+      "Etapa": "APF3",
+      "Semana": "Sem. 15",
+      "CV MAPE (Train %)": "-",
+      "Train RMSE": 2.54,
+      "Test RMSE": 4.48,
+      "Test MAE": 2.72,
+      "Test R²": 0.923,
+      "Test MAPE (%)": 15.63
+    },
+    {
+      "Modelo": "APF3 Corregido (GB - CV real)",
+      "Etapa": "Paso 2a",
+      "Semana": "Sem. 14",
+      "CV MAPE (Train %)": 15.51,
+      "Train RMSE": 2.4,
+      "Test RMSE": 4.51,
+      "Test MAE": 2.73,
+      "Test R²": 0.922,
+      "Test MAPE (%)": 15.54
+    },
+    {
+      "Modelo": "PROY Ridge Mejorado",
+      "Etapa": "Paso 2b (PROY)",
+      "Semana": "Sem. 13",
+      "CV MAPE (Train %)": 17.0,
+      "Train RMSE": 3.73,
+      "Test RMSE": 4.49,
+      "Test MAE": 2.78,
+      "Test R²": 0.923,
+      "Test MAPE (%)": 17.78
+    },
+    {
+      "Modelo": "PROY Random Forest Mejorado",
+      "Etapa": "Paso 2b (PROY)",
+      "Semana": "Sem. 14",
+      "CV MAPE (Train %)": 15.41,
+      "Train RMSE": 2.61,
+      "Test RMSE": 4.64,
+      "Test MAE": 2.79,
+      "Test R²": 0.918,
+      "Test MAPE (%)": 15.47
+    },
+    {
+      "Modelo": "PROY Gradient Boosting Mejorado",
+      "Etapa": "Paso 2b (PROY)",
+      "Semana": "Sem. 14",
+      "CV MAPE (Train %)": 15.25,
+      "Train RMSE": 2.6,
+      "Test RMSE": 4.36,
+      "Test MAE": 2.65,
+      "Test R²": 0.927,
+      "Test MAPE (%)": 14.96
+    },
+    {
+      "Modelo": "PROY Extra Trees Regressor",
+      "Etapa": "Paso 2b (PROY)",
+      "Semana": "Sem. 14",
+      "CV MAPE (Train %)": 14.89,
+      "Train RMSE": 2.39,
+      "Test RMSE": 4.45,
+      "Test MAE": 2.67,
+      "Test R²": 0.925,
+      "Test MAPE (%)": 14.68
+    }
+  ],
+  "delta_vs_apf3_corregido": {
+    "cv_mape_delta_pp": -0.62,
+    "test_rmse_delta": -0.06,
+    "test_mae_delta": -0.06,
+    "test_r2_delta": 0.003,
+    "test_mape_delta_pp": -0.86,
+    "mejora_confirmada_en_cv": true,
+    "decision_final": "Se selecciona 'PROY Extra Trees Regressor' por obtener el menor CV MAPE en entrenamiento (14.89% vs 15.51% de APF3 Corregido). En test intacto alcanza MAPE=14.68%, MAE=2.67, RMSE=4.45 y R²=0.925."
+  },
+  "impacto_negocio_test": {
+    "ss_regla_actual_soles": 1274.8,
+    "ss_apf3_corregido_soles": 1052.63,
+    "ss_proy_final_soles": 997.19,
+    "ahorro_vs_regla_soles": 277.61,
+    "ahorro_vs_regla_pct": 21.8,
+    "delta_vs_apf3_corregido_soles": 55.44,
+    "subestimaciones_graves_regla_gt10": 20,
+    "subestimaciones_graves_apf3_corr_gt10": 13,
+    "subestimaciones_graves_proy_gt10": 16
+  },
+  "importancia_variables": [
+    {
+      "variable": "media_movil_7d",
+      "importancia": 0.2836,
+      "importancia_pct": 28.36
+    },
+    {
+      "variable": "media_movil_14d",
+      "importancia": 0.2483,
+      "importancia_pct": 24.83
+    },
+    {
+      "variable": "lag_7d",
+      "importancia": 0.2354,
+      "importancia_pct": 23.54
+    },
+    {
+      "variable": "lag_1d",
+      "importancia": 0.1145,
+      "importancia_pct": 11.45
+    },
+    {
+      "variable": "std_movil_7d",
+      "importancia": 0.0353,
+      "importancia_pct": 3.53
+    },
+    {
+      "variable": "es_fin_de_semana",
+      "importancia": 0.02,
+      "importancia_pct": 2.0
+    },
+    {
+      "variable": "margen_pct",
+      "importancia": 0.0146,
+      "importancia_pct": 1.46
+    },
+    {
+      "variable": "dia_sen",
+      "importancia": 0.0073,
+      "importancia_pct": 0.73
+    },
+    {
+      "variable": "dia_semana",
+      "importancia": 0.0055,
+      "importancia_pct": 0.55
+    },
+    {
+      "variable": "categoria_id_beb",
+      "importancia": 0.0051,
+      "importancia_pct": 0.51
+    },
+    {
+      "variable": "categoria_id_lac",
+      "importancia": 0.0045,
+      "importancia_pct": 0.45
+    },
+    {
+      "variable": "precio",
+      "importancia": 0.0044,
+      "importancia_pct": 0.44
+    }
+  ],
+  "validacion_reales": {
+    "registros_reales_encontrados": 0,
+    "minimo_requerido": 30,
+    "cumple_minimo_30": false,
+    "reales_usados_en_entrenamiento_bonificacion": 0,
+    "estado": "PENDIENTE_CAPTURA_REAL",
+    "mensaje": "No existen aún registros con origen='real' en dataset_ventas_3a.csv. Por integridad académica (Condición 5), ningún registro simulado fue rotulado como real. Para incorporar los >=30 registros reales anonimizados de Tiendas 3A, ejecutar: python backend/import_real_data.py --csv <archivo_real.csv> (o --from-supabase) y re-ejecutar train_model.py.",
+    "casos": []
+  },
+  "clustering_resumen": {
+    "algoritmo": "KMeans",
+    "k_seleccionado": 3,
+    "silhouette_score": 0.3583,
+    "davies_bouldin_index": 0.7191
   }
 }

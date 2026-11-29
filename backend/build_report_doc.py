@@ -768,7 +768,7 @@ Decisión Logística:                     Si stock actual &lt;= 54.5 kg -&gt; Em
     </tr>
     <tr>
       <td><strong>Ley N.° 29733 — Anonimización / Seudonimización y Conservación (Art. 28)</strong></td>
-      <td>En la bitácora operativa <code>movimientos_kardex</code> solo se registra el rol funcional genérico ('Rosa (reposición)', 'Colaborador 3A') sin DNI ni datos privados del trabajador, acotando la ventana histórica a 90 días.</td>
+      <td>En la bitácora operativa <code>movimientos_kardex</code> solo se registra el rol funcional genérico ('Repositor Turno A', 'Almacén Turno A', 'Colaborador 3A') sin DNI ni datos privados del trabajador, acotando la ventana histórica a 90 días.</td>
       <td>Script <code>backend/db/migrate_and_seed.py</code> (líneas 228–250) y endpoint <code>POST /api/movements</code> en <code>backend/app.py</code>.</td>
     </tr>
     <tr>
