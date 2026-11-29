@@ -64,7 +64,7 @@ class TestProyCompliance(unittest.TestCase):
 
     def test_01_seguridad_sin_credenciales_ni_pii(self):
         """Ley N.° 29733: Ningún archivo del repositorio debe exponer contraseñas ni nombres propios."""
-        forbidden = re.compile(r"[PASSWORD]|Rosa \(|Luis \(")
+        forbidden = re.compile(r"postgresql://[^:\s'\"]+:[^@\s\[\]<>]+@|Rosa \(|Luis \(")
         hallazgos = []
         exts = (".py", ".ts", ".tsx", ".md", ".sql", ".json", ".txt", ".ipynb", ".example")
         for root, dirs, files in os.walk(REPO_ROOT):
