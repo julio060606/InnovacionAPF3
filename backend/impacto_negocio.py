@@ -37,7 +37,7 @@ if os.path.exists(DEFAULT_META):
 else:
     feats = tm.FEATURES_NUM_APF3 + tm.FEATURES_CAT
 
-te = df.dropna(subset=feats + ['unidades_vendidas'])[lambda d: d['fecha'] >= '2026-10-22'].copy()
+te = df.dropna(subset=feats + ['unidades_vendidas'])[lambda d: (d['fecha'] >= '2026-10-22') & (d['fecha'] <= '2026-11-08')].copy()
 te['pred_modelo'] = joblib.load(MODEL).predict(te[feats])
 te['err_regla'] = te['unidades_vendidas'] - te['lag_7d']
 te['err_modelo'] = te['unidades_vendidas'] - te['pred_modelo']

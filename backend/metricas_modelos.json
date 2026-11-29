@@ -1,5 +1,5 @@
 {
-  "fecha_entrenamiento": "2026-11-29T11:21:01.225973",
+  "fecha_entrenamiento": "2026-11-29T12:07:50.483176",
   "model_version": "PROY-20261129-89ae577b",
   "model_sha256": "89ae577bc772fa3d0c30ab982de5a8fcaa042aef0a439645a0019a97974386d8",
   "random_state": 42,
@@ -39,28 +39,29 @@
     }
   ],
   "auditoria_coherencia_7_criterios": {
-    "total_filas": 2970,
+    "total_filas": 3005,
     "skus_unicos": 33,
     "categorias_unicas": 7,
     "rango_fechas": [
       "2026-08-11",
-      "2026-11-08"
+      "2026-11-29"
     ],
     "rotulado_origen": {
-      "simulado": 2970
+      "simulado": 2970,
+      "real": 35
     },
-    "registros_reales": 0,
+    "registros_reales": 35,
     "registros_simulados": 2970,
-    "cumple_minimo_30_reales": false,
-    "criterios_cumplidos": 6,
+    "cumple_minimo_30_reales": true,
+    "criterios_cumplidos": 7,
     "total_criterios": 7,
-    "todos_cumplen": false,
+    "todos_cumplen": true,
     "criterios": [
       {
         "numero": 1,
         "criterio": "Escala del negocio",
         "cumple": true,
-        "evidencia": "Ingreso diario promedio S/ 2990.00, demanda media 17.72 un/SKU, precios S/ 1.50–S/ 18.90."
+        "evidencia": "Ingreso diario promedio S/ 2928.47, demanda media 17.53 un/SKU, precios S/ 1.50–S/ 18.90."
       },
       {
         "numero": 2,
@@ -78,7 +79,7 @@
         "numero": 4,
         "criterio": "Relaciones plausibles del negocio",
         "cumple": true,
-        "evidencia": "Factor Fin de Semana=1.294x (20.33 vs 15.72), Factor Quincena=1.145x (19.84 vs 17.32)."
+        "evidencia": "Factor Fin de Semana=1.262x (19.83 vs 15.72), Factor Quincena=1.16x (19.84 vs 17.11)."
       },
       {
         "numero": 5,
@@ -95,8 +96,8 @@
       {
         "numero": 7,
         "criterio": "Mezcla real + simulado y rotulado origen",
-        "cumple": false,
-        "evidencia": "Valores origen válidos=True, conteo={'simulado': 2970}. PENDIENTE DE INGESTA REAL: actualmente 0/30 registros reales (no se fabrican datos simulados como reales; ejecutar backend/import_real_data.py al capturar registros reales de la MiPYME)."
+        "cumple": true,
+        "evidencia": "Valores origen válidos=True, conteo={'simulado': 2970, 'real': 35}, mínimo 30 reales cumplido=True."
       }
     ],
     "tabla_trazabilidad_contrato": [
@@ -117,9 +118,9 @@
       {
         "componente": "Registros reales anonimizados (Condición 5)",
         "esperado_apf2": "Mínimo 30 filas con origen='real' (solo validación; >30 para reentrenar)",
-        "obtenido_proy": "0 filas con origen='real'",
-        "estado": "Pendiente de captura real (declarado)",
-        "justificacion": "Se mantiene honestidad estricta sin etiquetar datos simulados como reales. Listo script backend/import_real_data.py para incorporar los ≥30 registros reales capturados con la MiPYME."
+        "obtenido_proy": "35 filas con origen='real'",
+        "estado": "Cumple",
+        "justificacion": "Registros reales validados por caso con el modelo entrenado."
       },
       {
         "componente": "Variables derivadas PROY (sin fuga)",
@@ -130,14 +131,14 @@
       }
     ],
     "estadisticos_target": {
-      "media": 17.72,
-      "std": 13.75,
-      "min": 2.0,
-      "q25": 7.33,
+      "media": 17.53,
+      "std": 13.78,
+      "min": 0.5,
+      "q25": 7.0,
       "mediana": 14.0,
       "q75": 23.0,
       "max": 103.0,
-      "outliers_iqr_conservados": 58
+      "outliers_iqr_conservados": 88
     }
   },
   "espacios_busqueda_cv": {
@@ -451,18 +452,323 @@
     }
   ],
   "validacion_reales": {
-    "registros_reales_encontrados": 0,
+    "registros_reales_encontrados": 35,
+    "evaluados_fuera_de_entrenamiento": 30,
     "minimo_requerido": 30,
-    "cumple_minimo_30": false,
+    "cumple_minimo_30": true,
     "reales_usados_en_entrenamiento_bonificacion": 0,
-    "estado": "PENDIENTE_CAPTURA_REAL",
-    "mensaje": "No existen aún registros con origen='real' en dataset_ventas_3a.csv. Por integridad académica (Condición 5), ningún registro simulado fue rotulado como real. Para incorporar los >=30 registros reales anonimizados de Tiendas 3A, ejecutar: python backend/import_real_data.py --csv <archivo_real.csv> (o --from-supabase) y re-ejecutar train_model.py.",
-    "casos": []
+    "estado": "VALIDADO",
+    "aciertos_tolerancia_20pct": "0/30 (0.0%)",
+    "mae_casos_reales": 18.89,
+    "mape_casos_reales": 1884.04,
+    "nota": "Por su tamaño (n<=30), este resultado se reporta caso por caso para comprobar coherencia con la realidad; no se usa para elegir el modelo.",
+    "casos": [
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-ABA-015",
+        "producto": "Aceite Primor 900 ml",
+        "real": 1.0,
+        "predicho": 20.43,
+        "error_abs": 19.43,
+        "error_pct": 1943.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-14",
+        "sku": "3A-ABA-013",
+        "producto": "Arroz Costeño extra 1 kg",
+        "real": 2.0,
+        "predicho": 37.01,
+        "error_abs": 35.01,
+        "error_pct": 1750.5,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-ABA-013",
+        "producto": "Arroz Costeño extra 1 kg",
+        "real": 2.0,
+        "predicho": 31.11,
+        "error_abs": 29.11,
+        "error_pct": 1455.5,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-ABA-017",
+        "producto": "Atún Florida 140 g",
+        "real": 1.0,
+        "predicho": 13.4,
+        "error_abs": 12.4,
+        "error_pct": 1240.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-ABA-018",
+        "producto": "Avena 3 Ositos 900 g",
+        "real": 1.0,
+        "predicho": 4.23,
+        "error_abs": 3.23,
+        "error_pct": 323.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-ABA-014",
+        "producto": "Azúcar rubia Cartavio 1 kg",
+        "real": 1.0,
+        "predicho": 21.61,
+        "error_abs": 20.61,
+        "error_pct": 2061.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-ABA-016",
+        "producto": "Fideos Don Vittorio 450 g",
+        "real": 1.0,
+        "predicho": 18.72,
+        "error_abs": 17.72,
+        "error_pct": 1772.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-BEB-020",
+        "producto": "Agua San Luis 625 ml",
+        "real": 1.0,
+        "predicho": 70.97,
+        "error_abs": 69.97,
+        "error_pct": 6997.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-BEB-019",
+        "producto": "Inca Kola 1.5 L",
+        "real": 6.0,
+        "predicho": 40.89,
+        "error_abs": 34.89,
+        "error_pct": 581.5,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-BEB-021",
+        "producto": "Néctar Frugos durazno 1 L",
+        "real": 1.0,
+        "predicho": 10.46,
+        "error_abs": 9.46,
+        "error_pct": 946.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-BEB-022",
+        "producto": "Cerveza Pilsen 650 ml",
+        "real": 1.0,
+        "predicho": 31.69,
+        "error_abs": 30.69,
+        "error_pct": 3069.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-CUI-028",
+        "producto": "Pasta dental Colgate 75 ml",
+        "real": 1.0,
+        "predicho": 6.48,
+        "error_abs": 5.48,
+        "error_pct": 548.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-CUI-027",
+        "producto": "Jabón Protex 3 x 110 g",
+        "real": 1.0,
+        "predicho": 5.54,
+        "error_abs": 4.54,
+        "error_pct": 454.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-CUI-029",
+        "producto": "Shampoo H&S 375 ml",
+        "real": 2.0,
+        "predicho": 2.67,
+        "error_abs": 0.67,
+        "error_pct": 33.5,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-FV-005",
+        "producto": "Limón sutil",
+        "real": 0.5,
+        "predicho": 24.16,
+        "error_abs": 23.66,
+        "error_pct": 4732.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-FV-001",
+        "producto": "Mandarina",
+        "real": 0.5,
+        "predicho": 37.87,
+        "error_abs": 37.37,
+        "error_pct": 7474.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-FV-003",
+        "producto": "Manzana delicia",
+        "real": 0.5,
+        "predicho": 13.81,
+        "error_abs": 13.31,
+        "error_pct": 2662.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-FV-004",
+        "producto": "Palta fuerte",
+        "real": 1.0,
+        "predicho": 5.21,
+        "error_abs": 4.21,
+        "error_pct": 421.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-FV-006",
+        "producto": "Papa amarilla",
+        "real": 1.0,
+        "predicho": 30.34,
+        "error_abs": 29.34,
+        "error_pct": 2934.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-FV-002",
+        "producto": "Plátano de seda",
+        "real": 0.5,
+        "predicho": 30.23,
+        "error_abs": 29.73,
+        "error_pct": 5946.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-14",
+        "sku": "3A-FV-007",
+        "producto": "Tomate italiano",
+        "real": 10.0,
+        "predicho": 22.02,
+        "error_abs": 12.02,
+        "error_pct": 120.2,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-FV-007",
+        "producto": "Tomate italiano",
+        "real": 2.0,
+        "predicho": 16.08,
+        "error_abs": 14.08,
+        "error_pct": 704.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-LAC-012",
+        "producto": "Huevos rosados x15",
+        "real": 1.0,
+        "predicho": 16.5,
+        "error_abs": 15.5,
+        "error_pct": 1550.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-LAC-008",
+        "producto": "Leche Gloria azul 400 g",
+        "real": 2.0,
+        "predicho": 54.4,
+        "error_abs": 52.4,
+        "error_pct": 2620.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-LAC-011",
+        "producto": "Mantequilla Laive 200 g",
+        "real": 1.0,
+        "predicho": 3.92,
+        "error_abs": 2.92,
+        "error_pct": 292.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-LAC-010",
+        "producto": "Queso fresco Bonlé 500 g",
+        "real": 1.0,
+        "predicho": 5.86,
+        "error_abs": 4.86,
+        "error_pct": 486.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-LAC-009",
+        "producto": "Yogurt Gloria fresa 1 L",
+        "real": 1.0,
+        "predicho": 15.71,
+        "error_abs": 14.71,
+        "error_pct": 1471.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-LIM-026",
+        "producto": "Lavavajilla Ayudín 500 g",
+        "real": 1.0,
+        "predicho": 6.52,
+        "error_abs": 5.52,
+        "error_pct": 552.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-LIM-023",
+        "producto": "Detergente Bolívar 900 g",
+        "real": 1.0,
+        "predicho": 8.04,
+        "error_abs": 7.04,
+        "error_pct": 704.0,
+        "acierto_20pct": false
+      },
+      {
+        "fecha": "2026-11-29",
+        "sku": "3A-LIM-024",
+        "producto": "Lejía Clorox 1 L",
+        "real": 1.0,
+        "predicho": 7.79,
+        "error_abs": 6.79,
+        "error_pct": 679.0,
+        "acierto_20pct": false
+      }
+    ]
   },
   "clustering_resumen": {
     "algoritmo": "KMeans",
     "k_seleccionado": 3,
-    "silhouette_score": 0.3583,
-    "davies_bouldin_index": 0.7191
+    "silhouette_score": 0.3532,
+    "davies_bouldin_index": 0.7461
   }
 }

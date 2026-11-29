@@ -710,7 +710,7 @@ def evaluar_registros_reales(df_full: pd.DataFrame, modelo_final, features_model
         }
     else:
         eval_real = df_reales.head(30).copy()
-        extra_train = max(0, n_reales - 30)
+        extra_train = max(0, n_reales - 30) if n_reales >= 130 else 0
         preds = modelo_final.predict(eval_real[features_modelo])
         eval_real['predicho'] = np.maximum(0.1, np.round(preds, 2))
         eval_real['error_abs'] = np.round(np.abs(eval_real['unidades_vendidas'] - eval_real['predicho']), 2)
@@ -788,9 +788,13 @@ def entrenar_y_evaluar():
     # Generar gráficos EDA
     generar_graficos_eda(df_raw, data_dir)
 
-    # Separar los primeros 30 registros reales (si existen) para validación externa (Condición 5)
+    # Separar registros reales para validación externa (Condición 5: mínimo 30 no entrenan;
+    # solo se incorporan al entrenamiento si existen >=100 reales adicionales para bonificación).
     df_reales_all = df_raw[df_raw['origen'] == 'real'].copy()
-    ids_reales_eval = set(df_reales_all.head(30).index.tolist())
+    if len(df_reales_all) >= 130:
+        ids_reales_eval = set(df_reales_all.head(30).index.tolist())
+    else:
+        ids_reales_eval = set(df_reales_all.index.tolist())
 
     # Generar features sin fuga sobre el historial completo ordenado por SKU
     df_feat = agregar_features_sin_fuga(df_raw)

@@ -63,7 +63,7 @@
 - **Implementado en APF3 (100% Funcional):**
   1. Microservicio REST en Flask (`backend/app.py`) con CORS habilitado para Render y Vercel.
   2. Serialización y carga del modelo ganador `modelo_demanda_3a.joblib` (`GradientBoostingRegressor`).
-  3. Base de datos persistente en **Supabase PostgreSQL** (`db.uqkkjfsuvjwyyixcubmt.supabase.co`) con 5 tablas y 2,970 registros históricos.
+  3. Base de datos persistente en **Supabase PostgreSQL** (`aws-0-us-east-1`, proyecto cloud) con 6 tablas y 2,970 registros históricos.
   4. Componente de integración en frontend (`src/services/apiClient.ts` y modal de inferencia interactiva en vivo).
 - **Alcance proyectado para PROY (Semana 17):**
   1. Sincronización automática periódica (cron job) de reentrenamiento del modelo con las nuevas ventas reales capturadas.

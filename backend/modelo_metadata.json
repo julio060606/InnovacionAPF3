@@ -1,7 +1,7 @@
 {
   "model_version": "PROY-20261129-89ae577b",
   "model_sha256": "89ae577bc772fa3d0c30ab982de5a8fcaa042aef0a439645a0019a97974386d8",
-  "trained_at": "2026-11-29T11:21:01.225973",
+  "trained_at": "2026-11-29T12:07:50.483176",
   "random_state": 42,
   "split_date": "2026-10-22",
   "algorithm": "PROY Extra Trees Regressor",

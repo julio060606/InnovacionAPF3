@@ -126,3 +126,12 @@ CREATE INDEX IF NOT EXISTS idx_kardex_prod ON movimientos_kardex(producto_id);
 CREATE INDEX IF NOT EXISTS idx_pred_fecha_prod ON predicciones_ml(fecha_calculo, producto_id);
 CREATE INDEX IF NOT EXISTS idx_pred_created ON predicciones_ml(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ordenes_estado ON ordenes_compra(estado, created_at DESC);
+
+-- Seguridad: Row Level Security (bloquea acceso público vía PostgREST anon/authenticated;
+-- el backend Flask conecta con el rol de servicio/postgres que posee BYPASSRLS).
+ALTER TABLE categorias ENABLE ROW LEVEL SECURITY;
+ALTER TABLE productos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE historial_ventas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE movimientos_kardex ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ordenes_compra ENABLE ROW LEVEL SECURITY;
+ALTER TABLE predicciones_ml ENABLE ROW LEVEL SECURITY;
