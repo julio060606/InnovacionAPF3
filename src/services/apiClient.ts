@@ -366,6 +366,7 @@ export async function persistMovement(movement: {
   amount?: number;
   gondolaAfter: number;
   almacenAfter: number;
+  lostQty?: number;
 }): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE_URL}/api/movements`, {

@@ -173,6 +173,7 @@ export function MovementDialog({
         amount: moveAmount,
         gondolaAfter: preview.g,
         almacenAfter: preview.a,
+        lostQty: lostPreview > 0 ? lostPreview : 0,
       });
       if (persisted) {
         console.log('[Kardex Sync] Movimiento guardado en Supabase exitosamente.');

@@ -141,12 +141,13 @@ def get_db_connection():
 
 
 def asegurar_columnas_predicciones(conn):
-    """Garantiza de forma idempotente las columnas de auditoría PROY en predicciones_ml."""
+    """Garantiza de forma idempotente las columnas PROY en predicciones_ml y movimientos_kardex (R5)."""
     global _SCHEMA_MIGRATED
     if _SCHEMA_MIGRATED:
         return
     try:
         with conn.cursor() as cur:
+            cur.execute("ALTER TABLE movimientos_kardex ADD COLUMN IF NOT EXISTS venta_perdida NUMERIC(10, 2) NOT NULL DEFAULT 0;")
             cur.execute("ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS input_payload JSONB;")
             cur.execute("ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS demanda_predicha_dia NUMERIC(10, 2);")
             cur.execute("ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS umbral_aplicado NUMERIC(6, 4) DEFAULT 0.9500;")
@@ -158,7 +159,7 @@ def asegurar_columnas_predicciones(conn):
         _SCHEMA_MIGRATED = True
     except Exception as ex:
         conn.rollback()
-        print(f"[DB] Aviso migración incremental predicciones_ml: {ex}")
+        print(f"[DB] Aviso migración incremental PROY: {ex}")
 
 
 def serialize_db_row(row):
@@ -685,6 +686,7 @@ def health():
         "model_algorithm": MODEL_META.get("algorithm"),
         "model_version": MODEL_META.get("model_version"),
         "model_sha256": MODEL_META.get("model_sha256", "")[:16],
+        "serialization_env": MODEL_META.get("serialization_env"),
         "trained_at": MODEL_META.get("trained_at"),
         "metrics_test": MODEL_META.get("metrics_test"),
         "default_thresholds": MODEL_META.get("default_thresholds"),
@@ -923,6 +925,7 @@ def movements():
             return jsonify({"error": f"Falta el campo obligatorio '{req_k}'."}), 400
 
     try:
+        asegurar_columnas_predicciones(conn)
         with conn.cursor() as cur:
             m_id = data.get("id", f"MV-{int(datetime.datetime.now().timestamp() * 1000)}")
             ts = int(data.get("ts", int(datetime.datetime.now().timestamp() * 1000)))
@@ -934,6 +937,7 @@ def movements():
             amount = float(data["amount"]) if data.get("amount") is not None else None
             g_after = float(data.get("gondolaAfter", 0))
             a_after = float(data.get("almacenAfter", 0))
+            lost_qty = max(0.0, float(data.get("lostQty", data.get("venta_perdida", 0.0)) or 0.0))
 
             if g_after < 0 or a_after < 0:
                 return jsonify({"error": "Los saldos de góndola y almacén no pueden ser negativos."}), 400
@@ -941,9 +945,9 @@ def movements():
             cur.execute("""
                 INSERT INTO movimientos_kardex (
                     id, ts, producto_id, tipo, cantidad, usuario, motivo, monto,
-                    gondola_despues, almacen_despues, origen
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'real')
-            """, (m_id, ts, prod_id, tipo, qty, user, reason, amount, g_after, a_after))
+                    gondola_despues, almacen_despues, venta_perdida, origen
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'real')
+            """, (m_id, ts, prod_id, tipo, qty, user, reason, amount, g_after, a_after, lost_qty))
 
             cur.execute("""
                 UPDATE productos

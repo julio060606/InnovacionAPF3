@@ -24,7 +24,9 @@ import sys
 import json
 import hashlib
 import datetime
+import platform
 import joblib
+import sklearn
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -132,39 +134,46 @@ def calcular_metricas(y_true, y_pred) -> dict:
 
 def construir_tabla_correccion_apf3() -> list:
     """
-    Paso 2a: Tabla formal de correcciones aplicadas sobre el modelo y código de APF3
+    Paso 2a: Tabla formal de correcciones aplicadas sobre el reporte de revisión
+    oficial de APF3 (18.75/20) y la auditoría técnica interna
     (observación -> corrección aplicada -> evidencia verificable en código).
     """
     return [
         {
-            "id": "CORR-01",
-            "observacion_apf3": "GridSearchCV en train_model.py (RF y GB) descartaba best_estimator_ y reentrenaba con hiperparámetros hardcodeados.",
-            "correccion_aplicada": "Uso estricto de grid_*.best_estimator_ seleccionado únicamente por validación cruzada temporal (TimeSeriesSplit) en train, sin tocar el test set.",
-            "evidencia": "backend/train_model.py (función entrenar_y_evaluar) y campo espacios_busqueda_cv en metricas_modelos.json.",
+            "id": "OBS-01 (R1 Crítico · Ind. 6)",
+            "observacion_apf3": "Credenciales de Supabase en texto plano en app.py:53 y migrate_and_seed.py:16 (y en historial Git), RLS desactivado en 6 tablas y nombres de pila en MV-INIT.",
+            "correccion_aplicada": "Credenciales eliminadas del código e historial Git reescrito (commit 03fd5b7); lectura exclusiva vía DATABASE_URL; contraseña rotada; RLS activado en las 6 tablas; usuarios seudonimizados a roles genéricos.",
+            "evidencia": "backend/db/enable_rls.sql, backend/app.py, backend/db/migrate_and_seed.py y test_01_seguridad_sin_credenciales_ni_pii.",
         },
         {
-            "id": "CORR-02",
-            "observacion_apf3": "Los gráficos de evaluación y el modal frontend tenían métricas hardcodeadas (R² = 0.923, MAPE = 15.63%, RMSE = 4.48).",
-            "correccion_aplicada": "Títulos de gráficos, respuestas de /api/predict y vistas del frontend ahora leen dinámicamente las métricas y versión SHA-256 desde modelo_metadata.json.",
-            "evidencia": "backend/train_model.py (generar_graficos_evaluacion), backend/app.py y src/components/inventory/MLInferenceDialog.tsx.",
+            "id": "OBS-02 (Ind. 3)",
+            "observacion_apf3": "requirements.txt con operadores '>=' sin fijar el entorno verificado (scikit-learn 1.9.1) y sin versión de serialización anotada en el artefacto.",
+            "correccion_aplicada": "Versiones fijadas exactamente ('==') en backend/requirements.txt y metadato serialization_env (Python, scikit-learn, joblib, pandas, numpy) exportado en modelo_metadata.json y expuesto en /api/health.",
+            "evidencia": "backend/requirements.txt, backend/modelo_metadata.json y respuesta GET /api/health.",
         },
         {
-            "id": "CORR-03",
-            "observacion_apf3": "La auditoría de coherencia en código verificaba 4 de los 7 criterios exigidos en la sección 4.2.",
-            "correccion_aplicada": "Implementación automatizada en código de los 7 criterios completos (escala del negocio, rangos/unidades, consistencia lógica/temporal, relaciones plausibles, señal ni nula ni perfecta, Contrato de Datos APF2 y mezcla real+simulado).",
-            "evidencia": "backend/train_model.py (auditar_coherencia_7_criterios) y sección auditoria_coherencia_7_criterios en metricas_modelos.json.",
+            "id": "OBS-03 (Ind. 3)",
+            "observacion_apf3": "Notebook del repositorio difería del subido al Aula Virtual; además GridSearchCV en train_model.py descartaba best_estimator_ y los gráficos tenían métricas fijas.",
+            "correccion_aplicada": "Unificación en un único notebook canónico (PROY_TD_Grupo3_ML_Innovacion.ipynb), uso estricto de grid.best_estimator_ (TimeSeriesSplit en train) y métricas/versión leídas dinámicamente de modelo_metadata.json.",
+            "evidencia": "backend/PROY_TD_Grupo3_ML_Innovacion.ipynb, backend/train_model.py y backend/test_notebook_execution.py.",
         },
         {
-            "id": "CORR-04",
-            "observacion_apf3": "Credenciales de Supabase hardcodeadas en app.py, migrate_and_seed.py y README.md, además de nombres propios en seed (riesgo Ley N.° 29733).",
-            "correccion_aplicada": "Eliminación total de credenciales hardcodeadas (lectura exclusiva desde DATABASE_URL/.env) y anonimización de roles operativos (Repositor Turno A, Almacén Turno A).",
-            "evidencia": "backend/app.py, backend/db/migrate_and_seed.py, src/store/state.ts y test de seguridad en backend/test_proy_compliance.py.",
+            "id": "OBS-04 (Ind. 5)",
+            "observacion_apf3": "Tabla predictiva del MVP aún dependía del motor local TS, sin endpoint batch ni registro efectivo de predicciones en predicciones_ml.",
+            "correccion_aplicada": "Implementación de POST /api/predict/batch para hidratar los 33 SKUs desde el modelo Python, disparo automático al registrar movimientos y registro auditable completo (input_payload JSONB, salida, probabilidad, versión, fecha/hora) en predicciones_ml.",
+            "evidencia": "backend/app.py (/api/predict, /api/predict/batch, /api/predictions), src/store/StoreProvider.tsx y MovementDialog.tsx.",
         },
         {
-            "id": "CORR-05",
-            "observacion_apf3": "Endpoint /api/predict aceptaba entradas inválidas con valores por defecto, no detectaba predicciones fuera de rango ni registraba el payload de entrada completo.",
-            "correccion_aplicada": "Validación estricta HTTP 400, detección de fuera de rango con degradación controlada (regla de respaldo + escalamiento), umbral configurable y registro completo (entrada, salida, probabilidad, versión, timestamp) en predicciones_ml.",
-            "evidencia": "backend/app.py (/api/predict y /api/predictions), backend/db/schema.sql y tests en backend/test_proy_compliance.py.",
+            "id": "OBS-05 (Ind. 4)",
+            "observacion_apf3": "Recomendación de incorporar variable es_feriado y variables relativas de tendencia para atacar los casos de fallo por picos/feriados.",
+            "correccion_aplicada": "Incorporación sin fuga (shift(1)) de es_feriado (calendario Perú 2026), ratio_lag1_media7, tendencia_7d, media_movil_14d, margen_pct y dia_sen/dia_cos; evaluación con Extra Trees y GB-Huber logrando reducir Test MAPE de 15.63% a 14.68%.",
+            "evidencia": "backend/train_model.py (agregar_features_sin_fuga) y tabla_comparativa en backend/metricas_modelos.json.",
+        },
+        {
+            "id": "OBS-06 (R5 · Ind. 2/5)",
+            "observacion_apf3": "Ausencia de captura estructurada de venta_perdida en el MVP (necesaria para destrabar el target no censurado) y falta de validación HTTP 400 / degradación controlada.",
+            "correccion_aplicada": "Columna venta_perdida añadida a movimientos_kardex (persistida desde MovementDialog), validación estricta HTTP 400 en /api/predict y degradación controlada ante fuera de rango o caída del servicio ML (HTTP 503 + regla de respaldo).",
+            "evidencia": "backend/db/schema.sql, backend/app.py, src/components/inventory/MovementDialog.tsx y pruebas 11–13 en test_proy_compliance.py.",
         },
     ]
 
@@ -1142,6 +1151,13 @@ def entrenar_y_evaluar():
         "model_version": version_tag,
         "model_sha256": model_sha256,
         "trained_at": trained_at,
+        "serialization_env": {
+            "python": platform.python_version(),
+            "scikit_learn": sklearn.__version__,
+            "joblib": joblib.__version__,
+            "pandas": pd.__version__,
+            "numpy": np.__version__,
+        },
         "random_state": RANDOM_STATE,
         "split_date": SPLIT_DATE.strftime('%Y-%m-%d'),
         "algorithm": nombre_ganador,

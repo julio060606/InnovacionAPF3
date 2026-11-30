@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS movimientos_kardex (
     monto NUMERIC(10, 2),
     gondola_despues NUMERIC(10, 2) NOT NULL,
     almacen_despues NUMERIC(10, 2) NOT NULL,
+    venta_perdida NUMERIC(10, 2) NOT NULL DEFAULT 0,
     origen VARCHAR(20) NOT NULL DEFAULT 'simulado'
 );
 
@@ -110,6 +111,7 @@ CREATE TABLE IF NOT EXISTS predicciones_ml (
 );
 
 -- Migración idempotente para bases ya desplegadas en APF3
+ALTER TABLE movimientos_kardex ADD COLUMN IF NOT EXISTS venta_perdida NUMERIC(10, 2) NOT NULL DEFAULT 0;
 ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS input_payload JSONB;
 ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS demanda_predicha_dia NUMERIC(10, 2);
 ALTER TABLE predicciones_ml ADD COLUMN IF NOT EXISTS umbral_aplicado NUMERIC(6, 4) DEFAULT 0.9500;

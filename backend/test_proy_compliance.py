@@ -94,10 +94,17 @@ class TestProyCompliance(unittest.TestCase):
             "backend/clustering_skus.json",
             "backend/validacion_reales.json",
             "backend/import_real_data.py",
+            "backend/estimacion_impacto.py",
+            "backend/sim_quiebres.py",
+            "backend/db/enable_rls.sql",
             "backend/data/plantilla_registros_reales_3a.csv",
         ]
         faltantes = [r for r in requeridos if not os.path.exists(os.path.join(REPO_ROOT, r))]
         self.assertEqual(faltantes, [], f"Faltan entregables obligatorios: {faltantes}")
+
+        with open(os.path.join(BACKEND_DIR, "requirements.txt"), "r", encoding="utf-8") as f:
+            req_lines = [l.strip() for l in f if l.strip() and not l.strip().startswith("#")]
+        self.assertTrue(all("==" in l for l in req_lines), "Todas las dependencias en requirements.txt deben tener versión fijada (==)")
 
         with open(os.path.join(REPO_ROOT, "CHANGELOG.md"), "r", encoding="utf-8") as f:
             ch = f.read()
@@ -115,6 +122,8 @@ class TestProyCompliance(unittest.TestCase):
 
         self.assertTrue(meta["model_version"].startswith("PROY-"))
         self.assertEqual(meta["random_state"], 42)
+        self.assertIn("serialization_env", meta)
+        self.assertIn("scikit_learn", meta["serialization_env"])
 
         h = hashlib.sha256()
         with open(model_path, "rb") as f:
@@ -273,7 +282,7 @@ class TestProyCompliance(unittest.TestCase):
         """Sección 4: schema.sql y app.py cubren auditoría completa de predicciones y persistencia de órdenes."""
         with open(os.path.join(BACKEND_DIR, "db", "schema.sql"), "r", encoding="utf-8") as f:
             sql = f.read()
-        for col in ("input_payload", "demanda_predicha_dia", "umbral_aplicado", "degradado", "modelo_version", "ordenes_compra"):
+        for col in ("input_payload", "demanda_predicha_dia", "umbral_aplicado", "degradado", "modelo_version", "ordenes_compra", "venta_perdida"):
             self.assertIn(col, sql)
 
         rules = {r.rule for r in flask_app_module.app.url_map.iter_rules()}
@@ -283,7 +292,7 @@ class TestProyCompliance(unittest.TestCase):
         self.assertIn("/api/clusters", rules)
 
     def test_16_impacto_negocio_script_ejecuta(self):
-        """Script de impacto económico (soles de stock de seguridad) ejecuta limpio con el modelo PROY."""
+        """Scripts del Anexo E (impacto_negocio, estimacion_impacto y sim_quiebres) corren limpios."""
         proc = subprocess.run(
             [sys.executable, os.path.join(BACKEND_DIR, "impacto_negocio.py")],
             capture_output=True, text=True, check=True,
@@ -291,6 +300,21 @@ class TestProyCompliance(unittest.TestCase):
         data = json.loads(proc.stdout)
         self.assertGreater(data["ahorro_soles"], 0)
         self.assertGreater(data["ahorro_pct"], 0)
+
+        proc_est = subprocess.run(
+            [sys.executable, os.path.join(BACKEND_DIR, "estimacion_impacto.py")],
+            capture_output=True, text=True, check=True,
+        )
+        est = json.loads(proc_est.stdout)
+        self.assertAlmostEqual(est["ventas_dia_33sku"], 2990.0, places=1)
+        self.assertGreater(est["reduccion_equilibrio_pct"], 0)
+
+        proc_sim = subprocess.run(
+            [sys.executable, os.path.join(BACKEND_DIR, "sim_quiebres.py")],
+            capture_output=True, text=True, check=True,
+        )
+        sim = json.loads(proc_sim.stdout)
+        self.assertLess(sim["modelo_proy"]["inventario_promedio_soles"], sim["regla_lag7d"]["inventario_promedio_soles"])
 
 
 if __name__ == "__main__":

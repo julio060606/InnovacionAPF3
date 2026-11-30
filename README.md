@@ -32,8 +32,8 @@
 1. **Corrección y mejora ML (`backend/train_model.py` + `backend/PROY_TD_Grupo3_ML_Innovacion.ipynb`):**
    - **Paso 2a:** Corrección de `GridSearchCV` (uso real de `best_estimator_` en train), gráficos dinámicos, 7 criterios de coherencia automatizados en código y eliminación de credenciales hardcodeadas.
    - **Paso 2b:** 7 nuevas variables derivadas de negocio sin fuga (`shift(1)`), optimización CV MAPE en train y comparación `Línea Base → APF3 Entregado → APF3 Corregido → PROY` sobre la misma partición cronológica (`2026-10-22`, `RANDOM_STATE = 42`). El modelo ganador (**`PROY Extra Trees Regressor`**) reduce el Test MAPE de `15.63%` → **`14.68%`** (`RMSE = 4.45`, `MAE = 2.67`, `R² = 0.925`).
-   - **Extensión Sesión 16:** Segmentación de los 33 SKUs con **K-Means** (`k=3`, `Silhouette = 0.3583`, `Davies-Bouldin = 0.7191`) con políticas operativas por clúster.
-   - **Versionado auditable:** `backend/modelo_demanda_3a.joblib` + `backend/modelo_metadata.json` (fecha, SHA-256, rangos válidos y umbrales configurables).
+   - **Extensión Sesión 16:** Segmentación de los 33 SKUs con **K-Means** (`k=3`, `Silhouette = 0.3532`, `Davies-Bouldin = 0.7461`) con políticas operativas por clúster.
+   - **Versionado auditable y reproducibilidad:** `backend/modelo_demanda_3a.joblib` + `backend/modelo_metadata.json` (fecha, SHA-256, `serialization_env`, rangos válidos y umbrales configurables), `backend/requirements.txt` con versiones exactas (`==`) y scripts del Anexo E (`backend/estimacion_impacto.py`, `backend/sim_quiebres.py`).
 2. **Backend Flask (`backend/app.py`):**
    - `GET /api/health` — estado de modelo, versión SHA-256 y conectividad BD.
    - `POST /api/predict` — inferencia en vivo con validación estricta (`HTTP 400`), detección de fuera de rango / caída (`degraded = true` + regla manual de respaldo), explicación en lenguaje de negocio y registro completo en `predicciones_ml`.
