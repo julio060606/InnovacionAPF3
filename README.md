@@ -3,6 +3,8 @@
 > **Proyecto:** Proyecto Final Integrado (PROY — Semana 17)  
 > **Curso:** Innovación y Transformación Digital (100000TD09) — UTP  
 > **Caso de Estudio:** Tiendas 3A — Sede Av. Tantamayo 1032, San Martín de Porres (AJILES PERU S.A.C., RUC 20612232203)  
+> **Web en Producción (Vercel):** [https://innovacion-apf-3.vercel.app](https://innovacion-apf-3.vercel.app) *(acceso público directo sin credenciales)*  
+> **API Backend ML (Render):** [https://innovacionapf3.onrender.com/api/health](https://innovacionapf3.onrender.com/api/health)  
 > **Repositorio:** [https://github.com/julio060606/InnovacionAPF3](https://github.com/julio060606/InnovacionAPF3)  
 > **Historial de cambios:** ver [`CHANGELOG.md`](./CHANGELOG.md)
 
@@ -60,7 +62,11 @@ python -m venv venv
 # source venv/bin/activate
 
 pip install -r requirements.txt
-copy .env.example .env   # Configura DATABASE_URL con tu cadena real de Supabase (nunca la subas a Git)
+```
+
+> **Nota para evaluación local:** `train_model.py`, el notebook `PROY_TD_Grupo3_ML_Innovacion.ipynb`, las pruebas de cumplimiento y los endpoints ML (`/api/predict`, `/api/metrics`, `/api/clusters`, `/api/real-validation`) **corren sin configurar `.env` ni base de datos**, ya que leen `backend/data/dataset_ventas_3a.csv` directamente. Por seguridad (Ley N.° 29733), el repositorio y el ZIP no incluyen credenciales reales de Supabase; solo si deseas conectar un PostgreSQL propio en local, copia el archivo de ejemplo:
+```bash
+copy .env.example .env   # Configura DATABASE_URL con tu cadena PostgreSQL (nunca la subas a Git)
 ```
 
 #### Entrenar y auditar el pipeline PROY
@@ -85,21 +91,26 @@ python train_model.py
 ```bash
 python app.py
 ```
+*(Inicia en `http://localhost:5000`; para ver la web completa conectada a la base de datos en la nube sin configurar `.env` local, acceder a `https://innovacion-apf-3.vercel.app`).*
 
-### 2. Frontend (React + Vite)
+### 2. Frontend (React + Vite — requiere Node.js 18+)
 
 ```bash
 npm install
 npm run dev
 ```
+*(Inicia en `http://localhost:3000`; `vite.config.ts` redirige `/api` hacia `http://localhost:5000`).*
 
 ---
 
 ## Pruebas Automatizadas de Cumplimiento PROY
 
 ```bash
-# 1. Suite completa de cumplimiento Backend, ML, Seguridad y Degradación (pytest)
-pytest backend/test_proy_compliance.py -v
+# 1. Suite completa de cumplimiento Backend, ML, Seguridad y Degradación (no requiere pytest ni BD)
+python backend/test_proy_compliance.py
+
+# Alternativa si tiene pytest instalado:
+# pytest backend/test_proy_compliance.py -v
 
 # 2. Reproducibilidad del Notebook oficial de inicio a fin
 python backend/test_notebook_execution.py
